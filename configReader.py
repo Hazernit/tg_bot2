@@ -6,4 +6,4 @@ with open(path, "r") as f:
     obj = json.loads(f.read())
 
     TELEGRAM_API_TOKEN = obj["TELEGRAM_API_TOKEN"]
-    QIWI_API_TOKEN = obj["QIWI_API_TOKEN"]
+    QIWI_SECRET_KEY = obj["QIWI_SECRET_KEY"]

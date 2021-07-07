@@ -9,11 +9,11 @@ if not database_exists(engine.url):
 
     Base.metadata.create_all(engine)
 
-    #user = registerUser(736920899) # Я
-    #role = Role(user)
-    #role.init_main_admin()
-    #user.role = role
-    #dbContext.add(role)
+    user = registerUser(736920899) # Я
+    role = Role(user)
+    role.init_main_admin()
+    user.role = role
+    dbContext.add(role)
 
     user = registerUser(651741256) # Дима
     role = Role(user)

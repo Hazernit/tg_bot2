@@ -6,9 +6,12 @@ from sqlalchemy_utils import database_exists, create_database
 if not database_exists(engine.url): 
     create_database(engine.url)       
     print("New Database Created") 
+else:
+    print("Database Already Exists")
 
-    Base.metadata.create_all(engine)
+Base.metadata.create_all(engine)
 
+if dbContext.query(User).count() == 0:
     user = registerUser(736920899) # Я
     role = Role(user)
     role.init_main_admin()
@@ -28,9 +31,6 @@ if not database_exists(engine.url):
     dbContext.add(role)
 
     dbContext.commit()
-
-else:
-    print("Database Already Exists")
 
 start_bot()
 

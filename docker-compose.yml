@@ -4,11 +4,11 @@ services:
     image: mysql
     container_name: MySQL 
     restart: always
-    env_file: docker.env
+    env_file: .env
     environment: 
-      MYSQL_DATABASE: $NAMEDB
-      MYSQL_USER: $USER
-      MYSQL_PASSWORD: $PASSWORD
+      MYSQL_DATABASE: ${NAMEDB}
+      MYSQL_USER: ${USER}
+      MYSQL_PASSWORD: ${PASSWORD}
       MYSQL_ROOT_PASSWORD: MYSQL_RANDOM_PASSWORD
     volumes: 
       - ./data:/var/lib/mysql

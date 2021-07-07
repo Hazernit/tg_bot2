@@ -7,3 +7,5 @@ with open(path, "r") as f:
 
     TELEGRAM_API_TOKEN = obj["TELEGRAM_API_TOKEN"]
     QIWI_SECRET_KEY = obj["QIWI_SECRET_KEY"]
+
+    DATABASE = obj["DATABASE"]

@@ -4,10 +4,11 @@ services:
     image: mysql
     container_name: MySQL 
     restart: always
+    env_file: docker.env
     environment: 
-      MYSQL_DATABASE: botdb
-      MYSQL_USER: bot
-      MYSQL_PASSWORD: 12345678
+      MYSQL_DATABASE: $NAMEDB
+      MYSQL_USER: $USER
+      MYSQL_PASSWORD: $PASSWORD
       MYSQL_ROOT_PASSWORD: MYSQL_RANDOM_PASSWORD
     volumes: 
       - ./data:/var/lib/mysql
@@ -19,7 +20,5 @@ services:
       - sql:db
     depends_on: 
       - sql
-    ports:
-      - 5000:5000
 
       

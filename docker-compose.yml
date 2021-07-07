@@ -1,0 +1,25 @@
+version: '3.3'
+services:
+  sql:
+    image: mysql
+    container_name: MySQL 
+    restart: always
+    environment: 
+      MYSQL_DATABASE: botdb
+      MYSQL_USER: bot
+      MYSQL_PASSWORD: 12345678
+      MYSQL_ROOT_PASSWORD: MYSQL_RANDOM_PASSWORD
+    volumes: 
+      - ./data:/var/lib/mysql
+  server:
+    build: .
+    container_name: Server 
+    restart: always
+    links: 
+      - sql:db
+    depends_on: 
+      - sql
+    ports:
+      - 5000:5000
+
+      

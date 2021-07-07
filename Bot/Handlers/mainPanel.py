@@ -1,0 +1,26 @@
+from Bot import dp, bot, session, dbContext
+from Bot import get_start_panel, get_specialty_panel, get_customer_panel, get_executor_panel
+from Bot.Entities import *
+from aiogram import types
+
+@dp.message_handler(lambda message: message.text == "Сменить профиль")
+async def change_profile(message: types.Message):
+    user = session.get(message.from_user.id)
+
+    if not user:
+        await bot.send_message(message.from_user.id, "Вы не зарегестрированы. Пропишите /start")
+        return
+
+    reply_markup = None
+    if user.type == "executor":
+        user.type = "customer"
+        dbContext.commit()
+        reply_markup = get_customer_panel()
+        await bot.send_message(user.tgid, "Вы теперь в профиле Исполнителя", reply_markup=reply_markup) 
+    elif user.type == "customer":
+        user.type = "executor"
+        dbContext.commit()
+        reply_markup = get_executor_panel()
+        await bot.send_message(user.tgid, "Вы теперь в профиле Заказчика", reply_markup=reply_markup) 
+
+    session.update(user.tgid)

@@ -1,3 +1,4 @@
+from constants import CRITERIA
 from aiogram.types import ReplyKeyboardRemove, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 
 def get_executor_panel():
@@ -63,7 +64,7 @@ def get_start_panel():
 
 def get_specialty_panel():
     markup = InlineKeyboardMarkup(resize_keyboard = True, selective = True)
-    #TODO: переделать в цикл
+
     button_3 = InlineKeyboardButton('Гуманитарий', callback_data='selectSpecialty 0')
     button_4 = InlineKeyboardButton('Программист', callback_data='selectSpecialty 1')
     button_5 = InlineKeyboardButton('Юрист', callback_data='selectSpecialty 2')
@@ -74,6 +75,20 @@ def get_specialty_panel():
 
     markup.add(button_3, button_4, button_5, button_6, button_7, button_8)
     markup.row(button_apply)
+
+    return markup
+
+def get_specialty_panel_for_create_project():
+    markup = InlineKeyboardMarkup(resize_keyboard = True, selective = True)
+
+    button_3 = InlineKeyboardButton('Гуманитарий', callback_data='selectCreateSpecialty 0')
+    button_4 = InlineKeyboardButton('Программист', callback_data='selectCreateSpecialty 1')
+    button_5 = InlineKeyboardButton('Юрист', callback_data='selectCreateSpecialty 2')
+    button_6 = InlineKeyboardButton('Технарь', callback_data='selectCreateSpecialty 3')
+    button_7 = InlineKeyboardButton('Естественник', callback_data='selectCreateSpecialty 4')
+    button_8 = InlineKeyboardButton('Экономист', callback_data='selectCreateSpecialty 5')
+
+    markup.add(button_3, button_4, button_5, button_6, button_7, button_8)
 
     return markup
 
@@ -98,12 +113,21 @@ def get_dialog_panel(projectId, tgid, confirmationPay = False, closeProject = Fa
 
     return markup
 
-def get_dialog_profile_panel():
+def get_dialog_profile_panel(isExecutor, registerExecutor = False, registerCustomer = False):
     markup = InlineKeyboardMarkup(row_width=1)
 
     buttons = []
 
     buttons.append(InlineKeyboardButton('Вывести деньги', callback_data=f'openWithdrawOfMoney'))
+
+    if isExecutor:
+        buttons.append(InlineKeyboardButton('Изменить теги', callback_data=f'executor'))
+
+    if registerExecutor:
+        buttons.append(InlineKeyboardButton('Зарегестрироваться как Исполнитель', callback_data=f'executor'))
+
+    if registerCustomer:
+        buttons.append(InlineKeyboardButton('Зарегестрироваться как Заказчик', callback_data=f'customer'))
 
     markup.add(*buttons)
 
@@ -118,5 +142,61 @@ def get_dialog_admin_withdraw_panel(withdrawId):
     buttons.append(InlineKeyboardButton('Подтвердить вывод', callback_data=f'applyWithdraw {withdrawId}'))
 
     markup.add(*buttons)
+
+    return markup
+
+def get_dialog_rating(type, idOrder):
+    markup = InlineKeyboardMarkup(row_width=1)
+
+    buttons = []
+
+    for i in range(1, 6):
+        buttons.append(InlineKeyboardButton(str(i), callback_data=f'applyRating {type} {idOrder} {i}'))
+
+    markup.add(*buttons)
+
+    return markup
+
+def get_criteria_markup():
+    markup = InlineKeyboardMarkup(row_width=1)
+
+    buttons = []
+
+    for index, item in enumerate(CRITERIA):
+        buttons.append(InlineKeyboardButton(str(item), callback_data=f'selectCriteria {index}'))
+
+    markup.add(*buttons)
+    markup.row(InlineKeyboardButton('Применить', callback_data='applyCriteria'))
+
+    return markup
+
+def get_cancel_create_project():
+    markup = InlineKeyboardMarkup(row_width=1)
+
+    markup.row(InlineKeyboardButton('Отмена', callback_data='cancelCreateProject'))
+
+    return markup
+
+def get_admin_cancel_project(idOrder):
+    markup = InlineKeyboardMarkup(row_width=1)
+
+    markup.row(InlineKeyboardButton('Отмена', callback_data=f'аdminСancelProject {idOrder}'))
+
+    return markup
+
+def get_admin_access_project(idOrder):
+    markup = InlineKeyboardMarkup(row_width=1)
+
+    markup.row(InlineKeyboardButton('Принять', callback_data=f'аdminAccessProject {idOrder}'))
+    markup.row(InlineKeyboardButton('Отмена', callback_data=f'аdminСancelProject {idOrder}'))
+
+    return markup
+
+
+def get_admin_access_executor(idExecutor):
+    markup = InlineKeyboardMarkup(row_width=1)
+
+    markup.row(InlineKeyboardButton('Принять', callback_data=f'аdminAccessExecutor {idExecutor}'))
+    markup.row(InlineKeyboardButton('Отмена', callback_data=f'аdminСancelExecutor {idExecutor}'))
 
     return markup

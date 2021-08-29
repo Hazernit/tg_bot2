@@ -1,10 +1,10 @@
 from Bot import dp, bot, session, dbContext
-from Bot import get_start_panel, get_specialty_panel, get_customer_panel, get_executor_panel
+from Bot import get_specialty_panel_for_create_project, get_cancel_create_project
 from Bot import CreateOrderState
 from Bot.Entities import *
 from aiogram import types
 from aiogram.dispatcher import FSMContext
-from constants import STATES
+from constants import STATES, ROLES
 
 filesLocalStorage = {}
 
@@ -16,7 +16,7 @@ async def create_project(message: types.Message):
         await bot.send_message(message.from_user.id, "Вы не зарегестрированы. Пропишите /start")
         return
 
-    await bot.send_message(user.tgid, "Введите название проекта")
+    await bot.send_message(user.tgid, "Введите название проекта", reply_markup=get_cancel_create_project())
 
     await CreateOrderState.Title.set()
 
@@ -26,7 +26,19 @@ async def enter_title(message: types.Message, state: FSMContext):
 
     await state.update_data(title=message.text)
 
-    await bot.send_message(user.tgid, "Введите описание проекта")
+    await bot.send_message(user.tgid, "Выберите тэг", reply_markup=get_specialty_panel_for_create_project())
+    
+    await CreateOrderState.next()
+
+@dp.callback_query_handler(lambda c: c.data.startswith("selectCreateSpecialty"), state=CreateOrderState.Specialization)
+async def enter_specialization(callback_query: types.CallbackQuery, state: FSMContext):
+    user = session.get(callback_query.from_user.id)
+
+    specialtyId = int(callback_query.data.split()[1])
+
+    await state.update_data(specialization=ROLES[specialtyId])
+
+    await bot.send_message(user.tgid, "Введите описание проекта", reply_markup=get_cancel_create_project())
 
     await CreateOrderState.next()
 
@@ -36,7 +48,7 @@ async def enter_description(message: types.Message, state: FSMContext):
 
     await state.update_data(description=message.text)
 
-    await bot.send_message(user.tgid, "Пришлите файл для закрепления или пришлите любое сообщение чтоб пропустить этот шаг")
+    await bot.send_message(user.tgid, "Пришлите файл для закрепления или пришлите любое сообщение чтоб пропустить этот шаг", reply_markup=get_cancel_create_project())
 
     await CreateOrderState.next()
 
@@ -87,12 +99,13 @@ async def enter_pay(message: types.Message, state: FSMContext):
     description = data.get("description")
     files = data.get("files")
     typeData = data.get("typeData")
+    specialization = data.get("specialization")
     budget = int(message.text)
 
     if message.from_user.id in filesLocalStorage:
         filesLocalStorage.pop(message.from_user.id)
 
-    order = Order(customer=user.customer, title=title, description=description, budget=budget, state=STATES["SEARCH_EXECUTOR"])
+    order = Order(customer=user.customer, title=title, description=description, budget=budget, state=STATES["WAIT"], specialization=specialization)
     dbContext.add(order)
 
     if files != None:
@@ -102,6 +115,11 @@ async def enter_pay(message: types.Message, state: FSMContext):
 
     dbContext.commit()
 
-    await bot.send_message(user.tgid, "Проект создан")
+    await bot.send_message(user.tgid, "Проект создан и добавлен в очередь на проверку модераторами")
 
     await state.finish()
+
+@dp.callback_query_handler(lambda c: c.data.startswith("cancelCreateProject"), state=CreateOrderState)
+async def enter_specialization(callback_query: types.CallbackQuery, state: FSMContext):
+    await state.finish()
+    

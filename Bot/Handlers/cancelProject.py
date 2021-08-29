@@ -19,11 +19,10 @@ async def closeProject(callback_query: types.CallbackQuery):
     if not order:
         await bot.send_message(user.tgid, "Проект не найден")
 
-    if order.state == STATES["SEARCH_EXECUTOR"] or order.state == STATES["FOUND"]:
-        order.state = STATES["CANCELED"]
+    order.state = STATES["CANCELED"]
 
-        await bot.send_message(order.customer.tgid, "Проект отменён")
-        if order.executor != None:
-            await bot.send_message(order.executor.tgid, f"Уведомление\n{order.title}\n\nПроект отменён")
+    await bot.send_message(order.customer.tgid, "Проект отменён")
+    if order.executor != None:
+        await bot.send_message(order.executor.tgid, f"Уведомление\n{order.title}\n\nПроект отменён")
 
-        dbContext.commit()
+    dbContext.commit()

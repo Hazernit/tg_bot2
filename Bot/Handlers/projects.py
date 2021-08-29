@@ -1,5 +1,5 @@
 from Bot import dp, bot, session, dbContext
-from Bot import get_dialog_panel, get_customer_panel, get_executor_panel
+from Bot import get_dialog_panel, send_order_message
 from Bot.Entities import *
 from aiogram import types
 from constants import STATES
@@ -40,25 +40,8 @@ async def projects(message: types.Message):
                                             interlocutor.tgid if interlocutor else None, 
                                             confirmationPay=order.state == STATES["FOUND"],
                                             closeProject=order.state == STATES["WORKED"],
-                                            cancelProject=order.state == STATES["SEARCH_EXECUTOR"] or order.state == STATES["FOUND"])
+                                            cancelProject=order.state != STATES["WORKED"])
         else:
             reply_markup = get_dialog_panel(order.id, interlocutor.tgid)
 
-        if len(order.attachments) > 1:
-            media = types.MediaGroup()
-
-            for attachment in order.attachments:
-                if attachment.type == "photo":
-                    media.attach_photo(attachment.path)
-                elif attachment.type == "document":
-                    media.attach_document(attachment.path)
-
-            await bot.send_media_group(user.tgid, media)
-            await bot.send_message(user.tgid, text, reply_markup=reply_markup)
-        elif len(order.attachments) == 1:
-            if order.attachments[0].type == "photo":
-                await bot.send_photo(user.tgid, order.attachments[0].path, caption=text, reply_markup=reply_markup)
-            elif order.attachments[0].type == "document":
-                await bot.send_document(user.tgid, order.attachments[0].path, caption=text, reply_markup=reply_markup)
-        else:
-            await bot.send_message(user.tgid, text, reply_markup=reply_markup)
+        await send_order_message(user.tgid, order, text, reply_markup=reply_markup)

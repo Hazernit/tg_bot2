@@ -11,10 +11,11 @@ class Order(Base):
     title = Column(String(128), nullable=False)
     description = Column(Text, nullable=False)
     budget = Column(Integer)
-    specialization = Column(Integer)
+    specialization = Column(String(45))
     billId = Column(String(38))
 
     customer = relationship("Customer", back_populates="orders")
     executor = relationship("Executor", back_populates="orders")
+    assessments = relationship("Assessment", back_populates="order")
     attachments = relationship("Attachment", back_populates="order")
     

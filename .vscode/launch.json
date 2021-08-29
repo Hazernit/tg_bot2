@@ -5,16 +5,12 @@
     "version": "0.2.0",
     "configurations": [
         {
-           "name": "Python: Remote Attach",
-           "type": "python",
-           "request": "attach",
-           "port": 5678,
-           "host": "localhost",
-           "pathMappings": [
-               {
-                   "localRoot": "${workspaceFolder}",
-                   "remoteRoot": "/app"
-               }
-           ]
-       }
+            "name": "Python: Текущий файл",
+            "type": "python",
+            "request": "launch",
+            "program": "${file}",
+            "console": "integratedTerminal"
+        }
+    ]
+    
 }

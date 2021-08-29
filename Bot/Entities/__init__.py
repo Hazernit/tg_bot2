@@ -8,4 +8,6 @@ from .ExecutorStats import *
 from .Wallets import *
 from .Withdraws import *
 from .Roles import *
-from . Specializations import *
+from .Specializations import *
+from .Assessments import *
+from .Criteria import *

@@ -4,16 +4,19 @@ from Bot.Entities import *
 from constants import ROLES
 from aiogram import types
 
-def registerUser(tgid):
-    customerStats = CustomerStatistic(rating = 10, numСompletedOrders=0)
-    executorStats = ExecutorStatistic(rating = 10, numСompletedOrders=0)
+localSpecialityStorage = {}
 
-    customer = Customer(tgid = tgid, stats=customerStats)
-    executor = Executor(tgid = tgid, stats=executorStats)
+def registerUser(tgid):
+    #customerStats = CustomerStatistic(rating = 10, numСompletedOrders=0)
+    #executorStats = ExecutorStatistic(rating = 10, numСompletedOrders=0)
+
+    #customer = Customer(tgid = tgid, stats=customerStats)
+    #executor = Executor(tgid = tgid, stats=executorStats, wait_confirm=None)
 
     wallet = Wallet(balance=0)
 
-    user = User(tgid=tgid, type="customer", customer=customer, executor=executor, wallet=wallet)
+    #user = User(tgid=tgid, type="customer", customer=customer, executor=executor, wallet=wallet)
+    user = User(tgid=tgid, wallet=wallet)
 
     dbContext.add(user)
     dbContext.commit()
@@ -64,8 +67,13 @@ async def customer_handler(callback_query: types.CallbackQuery):
     if not user:
         await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. Пропишите /start")
         return
+    customerStats = CustomerStatistic(rating = 10, numСompletedOrders=0)
 
-    dbContext.query(User).filter(User.tgid == user.tgid).update({User.type: "customer"})
+    customer = Customer(tgid = user.tgid, stats=customerStats)
+
+    user.customer = customer
+    user.type = "customer"
+
     dbContext.commit()
 
     session.update(user.tgid)
@@ -83,16 +91,16 @@ async def select_specialty(callback_query: types.CallbackQuery):
 
     specialtyId = int(callback_query.data.split()[1])
 
-    for spec in user.executor.specializations:
-        if spec.specializationName == ROLES[specialtyId]:
-            user.executor.specializations.remove(spec)
-            dbContext.expunge(spec)
+    if user.tgid not in localSpecialityStorage:
+        localSpecialityStorage[user.tgid] = []
+
+    for spec in localSpecialityStorage[user.tgid]:
+        if spec == specialtyId:
+            localSpecialityStorage[user.tgid].remove(spec)
             await bot.send_message(user.tgid, f"Убрано {ROLES[specialtyId]}")
             return
 
-    specialization = Specialization()
-    specialization.executor = user.executor
-    specialization.specializationName = ROLES[specialtyId]
+    localSpecialityStorage[user.tgid].append(specialtyId)
 
     await bot.send_message(user.tgid, f"Добавлено {ROLES[specialtyId]}")
 
@@ -104,11 +112,19 @@ async def applySpecialty(callback_query: types.CallbackQuery):
     if not user:
         await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. Пропишите /start")
 
-    user.type = "executor"
+    executorStats = ExecutorStatistic(rating = 10, numСompletedOrders=0)
 
-    for specialization in user.executor.specializations:
-        dbContext.add(specialization)
+    executor = Executor(tgid = user.tgid, stats=executorStats, wait_confirm=True)
+
+    user.executor = executor
+
+    for specialtyId in localSpecialityStorage[user.tgid]:
+        specialization = Specialization()
+        specialization.executor = user.executor
+        specialization.specializationName = ROLES[specialtyId]
+
+    localSpecialityStorage.pop(user.tgid)
 
     dbContext.commit()
 
-    await bot.send_message(user.tgid, "Вы успешно зарегестрированы", reply_markup=get_executor_panel())
+    await bot.send_message(user.tgid, "Вы были поставлены в очередь на регистрацию")

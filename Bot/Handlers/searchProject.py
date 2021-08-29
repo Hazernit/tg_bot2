@@ -1,5 +1,5 @@
 from Bot import dp, bot, session, dbContext
-from Bot import get_dialog_panel, get_specialty_panel, get_customer_panel, get_executor_panel
+from Bot import get_dialog_panel, send_order_message
 from Bot.Entities import *
 from Bot import SearchOrderState
 from aiogram import types
@@ -13,6 +13,10 @@ async def search_project(message: types.Message):
 
     if not user:
         await bot.send_message(message.from_user.id, "Вы не зарегестрированы. Пропишите /start")
+        return
+
+    if user.executor.wait_confirm:
+        await bot.send_message(message.from_user.id, "У Вас не подтвержденный аккаунт")
         return
 
     await bot.send_message(user.tgid, "Введите минимальную сумму багета")
@@ -31,7 +35,14 @@ async def enter_min_badget(message: types.Message, state: FSMContext):
         await bot.send_message(message.from_user.id, "Вы не зарегестрированы. Пропишите /start")
         return
 
-    orders = dbContext.query(Order).filter(Order.budget >= int(message.text), Order.state == STATES["SEARCH_EXECUTOR"]).all()
+    raw_orders = dbContext.query(Order).filter(Order.budget >= int(message.text), Order.state == STATES["SEARCH_EXECUTOR"]).all()
+
+    orders = []
+    for i in raw_orders:
+        for j in user.executor.specializations:
+            if i.specialization == j.specializationName:
+                orders.append(i)
+                break 
 
     if len(orders) == 0:
         await bot.send_message(user.tgid, "Активных проектов на данный момент нету")
@@ -43,24 +54,7 @@ async def enter_min_badget(message: types.Message, state: FSMContext):
         text += f"Багет: {order.budget}\n"
         text += "\n"
 
-        if len(order.attachments) > 1:
-            media = types.MediaGroup()
-
-            for attachment in order.attachments:
-                if attachment.type == "photo":
-                    media.attach_photo(attachment.path)
-                elif attachment.type == "document":
-                    media.attach_document(attachment.path)
-
-            await bot.send_media_group(user.tgid, media)
-            await bot.send_message(user.tgid, text, reply_markup=get_dialog_panel(order.id, order.customer.tgid))
-        elif len(order.attachments) == 1:
-            if order.attachments[0].type == "photo":
-                await bot.send_photo(user.tgid, order.attachments[0].path, caption=text, reply_markup=get_dialog_panel(order.id, order.customer.tgid))
-            elif order.attachments[0].type == "document":
-                await bot.send_document(user.tgid, order.attachments[0].path, caption=text, reply_markup=get_dialog_panel(order.id, order.customer.tgid))
-        else:
-            await bot.send_message(user.tgid, text, reply_markup=get_dialog_panel(order.id, order.customer.tgid))
+        await send_order_message(user.tgid, order, text, reply_markup=get_dialog_panel(order.id, order.customer.tgid))
 
 
     await state.finish()

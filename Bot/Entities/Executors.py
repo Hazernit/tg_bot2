@@ -1,5 +1,5 @@
 from Bot import dbContext, Base
-from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy import Column, Integer, String, ForeignKey, Boolean
 from sqlalchemy.orm import relationship
 
 class Executor(Base):
@@ -7,6 +7,7 @@ class Executor(Base):
     id = Column(Integer, primary_key=True)
     tgid = Column(Integer, nullable=False)
     stats_id = Column(Integer, ForeignKey("executor_stats.id"), nullable=False)
+    wait_confirm = Column(Boolean, nullable=False)
 
     user = relationship("User", uselist=False, back_populates="executor")
     orders = relationship("Order", back_populates="executor")

@@ -13,14 +13,25 @@ async def change_profile(message: types.Message):
 
     reply_markup = None
     if user.type == "executor":
+        if not user.customer:
+            await bot.send_message(user.tgid, "Вы не зарегестрированы как Заказчик")
+            return
         user.type = "customer"
         dbContext.commit()
         reply_markup = get_customer_panel()
-        await bot.send_message(user.tgid, "Вы теперь в профиле Исполнителя", reply_markup=reply_markup) 
+        await bot.send_message(user.tgid, "Вы теперь в профиле Заказчика", reply_markup=reply_markup) 
     elif user.type == "customer":
+        if not user.executor:
+            await bot.send_message(user.tgid, "Вы не зарегестрированы как Исполнитель")
+            return
+        
+        if user.executor.wait_confirm:
+            await bot.send_message(user.tgid, "У Вас не подтвержденный аккаунт")
+            return
+
         user.type = "executor"
         dbContext.commit()
         reply_markup = get_executor_panel()
-        await bot.send_message(user.tgid, "Вы теперь в профиле Заказчика", reply_markup=reply_markup) 
+        await bot.send_message(user.tgid, "Вы теперь в профиле Исполнителя", reply_markup=reply_markup) 
 
     session.update(user.tgid)

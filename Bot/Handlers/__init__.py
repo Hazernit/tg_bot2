@@ -1,3 +1,4 @@
+from .selector import *
 from .register import *
 from .mainPanel import *
 from .projects import *

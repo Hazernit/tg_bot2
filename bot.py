@@ -4,11 +4,15 @@ import Bot
 from sqlalchemy_utils import database_exists, create_database
 from sqlalchemy import func, text, and_
 
-if not database_exists(engine.url): 
-    create_database(engine.url)       
-    print("New Database Created") 
-else:
-    print("Database Already Exists")
+try:
+    if not database_exists(engine.url): 
+        create_database(engine.url)       
+        print("New Database Created") 
+    else:
+        print("Database Already Exists")
+except:
+    print("Waiting DB...")
+    exit()
 
 Base.metadata.create_all(engine)
 

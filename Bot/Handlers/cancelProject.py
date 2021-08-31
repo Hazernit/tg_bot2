@@ -1,4 +1,5 @@
-from Bot import dp, bot, session, dbContext
+from Bot.telegram import dp, bot, session
+from Bot.database import dbContext
 from Bot.Entities import *
 from aiogram import types
 from constants import STATES
@@ -9,7 +10,7 @@ async def closeProject(callback_query: types.CallbackQuery):
     await bot.answer_callback_query(callback_query.id)
 
     if not user:
-        await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. Пропишите /start")
+        await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
         return
 
     projectId = int(callback_query.data.split()[1])

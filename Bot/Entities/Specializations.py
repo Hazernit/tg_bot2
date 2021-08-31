@@ -6,7 +6,7 @@ class Specialization(Base):
     __tablename__ = 'specializations'
     id = Column(Integer, primary_key=True)
     executor_id = Column(Integer, ForeignKey("executors.id"), nullable=False)
-    specializationName = Column(String(45))
+    specializationId = Column(Integer)
 
     executor = relationship("Executor", back_populates="specializations")
     

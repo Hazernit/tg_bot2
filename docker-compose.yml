@@ -4,12 +4,10 @@ services:
     image: mysql
     container_name: MySQL 
     restart: always
-    env_file: .env
     environment: 
-      MYSQL_DATABASE: ${NAMEDB}
-      MYSQL_USER: ${USER}
-      MYSQL_PASSWORD: ${PASSWORD}
-      MYSQL_ROOT_PASSWORD: MYSQL_RANDOM_PASSWORD
+      MYSQL_DATABASE: maindb
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_ROOT_PASSWORD: ""
     volumes: 
       - ./data:/var/lib/mysql
   server:

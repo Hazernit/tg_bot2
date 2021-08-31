@@ -1,25 +1,30 @@
+from Bot.Handlers.selector import Selector
 from sqlalchemy.sql.operators import isnot
-from Bot import dp, bot, session, dbContext
-from Bot import get_dialog_profile_panel, get_specialty_panel
+from Bot.telegram import dp, bot, session
+from Bot.database import dbContext
+from Bot import get_dialog_profile_panel
 from Bot.Entities import *
 from aiogram import types
-from constants import CRITERIA
+from constants import CRITERIA, ROLES
 from sqlalchemy import func, text, and_
 
 @dp.message_handler(lambda message: message.text == "Мой профиль")
 async def my_profile(message: types.Message):
     user = session.get(message.from_user.id)
 
-    if not user:
-        await bot.send_message(message.from_user.id, "Вы не зарегестрированы. Пропишите /start")
+    if not user or not (user.customer or user.executor):
+        await bot.send_message(message.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
         return
 
-    if user.type == "executor":
+    if user.executor and user.type == "executor":
         stats = user.executor.stats
         resultText = "Вы в профиле багета(исполнителя):\n"
-    else:
+    elif user.customer and user.type == "customer":
         stats = user.customer.stats
         resultText = "Вы в профиле багета(заказчика):\n"
+    else:
+        await bot.send_message(user.tgid, "Вы не вошли не в один из аккаунтов")
+        return
 
     resultText += f"Рейтинг: {stats.rating}\n"
     resultText += f"Выполненных заказов: {stats.numСompletedOrders}\n"
@@ -58,15 +63,55 @@ async def my_profile(message: types.Message):
         registerCustomer = user.customer == None
     )) 
 
+    session.update(user.tgid)
+
+
+@dp.callback_query_handler(lambda c: c.data == "startChangeTags")
+async def start_change_tags(callback_query: types.CallbackQuery):
+    user = session.get(callback_query.from_user.id)
+
+    if not user:
+        await bot.send_message(user.tgid, "Вы не зарегестрированы. \nПропишите /start")
+    
+    selector = Selector(user, ROLES, change_tags, lambda x: ROLES[x], support=True, selector_message="Выберите направление: ")
+    await selector.start_selector()
+
+async def change_tags(user, specializations):
+    if not user:
+        await bot.send_message(user.tgid, "Вы не зарегестрированы. \nПропишите /start")
+
+    data = user.executor.specializations
+
+    for i in data:
+        dbContext.delete(i)
+
+    for specialtyId in specializations:
+        specialization = Specialization()
+        specialization.executor = user.executor
+        specialization.specializationId = specialtyId
+
+    dbContext.commit()
+
+    user.executor.wait_confirm = True
+
+    await bot.send_message(user.tgid, "Теги изменены. Ваш аккаунт ожидает подтверждения")
+
+
+
+@dp.callback_query_handler(lambda c: c.data == "showAssessments")
+async def start_change_tags(callback_query: types.CallbackQuery):
+    user = session.get(callback_query.from_user.id)
+
+    if not user:
+        await bot.send_message(user.tgid, "Вы не зарегестрированы. \nПропишите /start")
+    
     for assessment in user.assessments:
         if assessment.account_type == user.type:
             result = f"Рейнтинг: {assessment.rating}\n"
-            result += f"Комментарий: {assessment.comment}\n"
-            result += f"Критерии: "
+            result += f"Критерии: \n"
             for crit in assessment.criteria:
-                result += f"{CRITERIA[crit.criteria_id]}, "
+                result += f" - {CRITERIA[crit.criteria_id]}\n"
 
-            result = result.rstrip(', ')
+            result += f"Комментарий: {assessment.comment}\n"
+
             await bot.send_message(user.tgid, result)
-
-    session.update(user.tgid)

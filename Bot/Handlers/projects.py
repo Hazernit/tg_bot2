@@ -1,5 +1,6 @@
-from Bot import dp, bot, session, dbContext
-from Bot import get_dialog_panel, send_order_message
+from Bot.telegram import dp, bot, session
+from Bot.database import dbContext
+from Bot import get_project_panel, send_order_message
 from Bot.Entities import *
 from aiogram import types
 from constants import STATES
@@ -10,13 +11,17 @@ async def projects(message: types.Message):
     user = session.get(message.from_user.id)
 
     if not user:
-        await bot.send_message(message.from_user.id, "Вы не зарегестрированы. Пропишите /start")
+        await bot.send_message(message.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
         return
 
     if user.type == "executor":
         orders = user.executor.orders
     elif user.type == "customer":
         orders = user.customer.orders
+    else:
+        await bot.send_message(user.tgid, "Вы не вошли не в один из аккаунтов")
+        return
+
 
     orders = list(filter(lambda x: x.state != STATES["BLOCKED"] and x.state != STATES["CANCELED"] and x.state != STATES["COMPLETED"], orders))
 
@@ -36,12 +41,12 @@ async def projects(message: types.Message):
             interlocutor = order.customer
 
         if order.customer.tgid == user.tgid:
-            reply_markup = get_dialog_panel(order.id, 
-                                            interlocutor.tgid if interlocutor else None, 
+            reply_markup = get_project_panel(interlocutor.tgid if interlocutor else None, 
+                                            projectId=order.id, 
                                             confirmationPay=order.state == STATES["FOUND"],
                                             closeProject=order.state == STATES["WORKED"],
                                             cancelProject=order.state != STATES["WORKED"])
         else:
-            reply_markup = get_dialog_panel(order.id, interlocutor.tgid)
+            reply_markup = get_project_panel(interlocutor.tgid, projectId=order.id)
 
         await send_order_message(user.tgid, order, text, reply_markup=reply_markup)

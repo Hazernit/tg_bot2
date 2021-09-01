@@ -1,3 +1,4 @@
+from aiogram.types import reply_keyboard
 from aiogram.types.bot_command import BotCommand
 from Bot.telegram import dp, bot, session
 from Bot.database import dbContext
@@ -23,6 +24,27 @@ def registerUser(tgid):
     dbContext.commit()
 
     return user
+
+def get_main_markup(tgid):
+    user = session.get(tgid)
+
+    if user.type == "customer":
+        reply_markup = get_customer_panel()
+    elif user.type == "executor":
+        reply_markup = get_executor_panel()
+    else:
+        if user.customer:
+            user.type = "customer"
+            reply_markup = get_customer_panel()
+            dbContext.commit()
+        elif user.executor and not user.executor.wait_confirm:
+            user.type = "executor"
+            reply_markup = get_executor_panel()
+            dbContext.commit()
+        else:
+            reply_markup = get_start_panel()
+
+    return reply_markup
 
 @dp.message_handler(commands=['info'])
 async def info(message: types.Message):
@@ -52,22 +74,7 @@ async def send_welcome(message: types.Message):
             BotCommand('/init', 'Информация')
         ])
     else:
-        user = session.get(message.from_user.id)
-        if user.type == "customer":
-            reply_markup = get_customer_panel()
-        elif user.type == "executor":
-            reply_markup = get_executor_panel()
-        else:
-            if user.customer:
-                user.type = "customer"
-                reply_markup = get_customer_panel()
-                dbContext.commit()
-            elif user.executor and not user.executor.wait_confirm:
-                user.type = "executor"
-                reply_markup = get_executor_panel()
-                dbContext.commit()
-            else:
-                reply_markup = get_start_panel()
+        reply_markup = get_main_markup(message.from_user.id)
 
         await message.answer(f'Доброго времени суток, {message.from_user.full_name}!\n'
                              f'Вы уже зарегестрированы на нашем сервисе\n'

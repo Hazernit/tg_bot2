@@ -2,11 +2,12 @@ from aiogram.types import reply_keyboard
 from Bot.commission import calculate_commission
 from Bot.telegram import dp, bot, session
 from Bot.database import dbContext
-from Bot import get_link_button, get_dialog_panel, get_customer_panel, get_executor_panel, get_internal_payment_button
+from Bot import get_link_button, get_dialog_panel, get_internal_payment_button
+from Bot.Handlers import get_main_markup
 from Bot.Entities import *
 from aiogram import types
 from constants import STATES
-from Bot import create_invoice, get_info_invoice
+from Bot import create_invoice
 
 dialogs = []
 
@@ -38,6 +39,7 @@ async def start_dialog(callback_query: types.CallbackQuery):
     if not order:
         await bot.send_message(user.tgid, "Диалог начат", reply_markup=get_dialog_panel())
         await bot.send_message(otherTgid, "C Вами начал диалог какой-то багет", reply_markup=get_dialog_panel())
+        return
         
     if order.customer.tgid == user.tgid:
         await bot.send_message(user.tgid, "Диалог начат", reply_markup=get_dialog_panel(order.executor == None))
@@ -95,8 +97,8 @@ async def global_handler(message: types.Message):
 
     for dialog in dialogs:
         if user.tgid == dialog[0] or user.tgid == dialog[1]:
-            await bot.send_message(dialog[0], "Диалог завершен", reply_markup=get_executor_panel())
-            await bot.send_message(dialog[1], "Диалог завершен", reply_markup=get_customer_panel())
+            await bot.send_message(dialog[0], "Диалог завершен", reply_markup=get_main_markup(dialog[0]))
+            await bot.send_message(dialog[1], "Диалог завершен", reply_markup=get_main_markup(dialog[1]))
 
             dialogs.remove(dialog)
 

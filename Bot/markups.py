@@ -148,11 +148,13 @@ def get_dialog_profile_panel(isExecutor, registerExecutor = False, registerCusto
 
     return markup
 
-def get_dialog_admin_withdraw_panel(withdrawId):
+def get_dialog_admin_withdraw_panel(withdrawId, userTgid=None):
     markup = InlineKeyboardMarkup(row_width=1)
 
     buttons = []
 
+    if userTgid:
+        markup.row(InlineKeyboardButton('Начать диалог', callback_data=f'startDialog {userTgid} -1'))
     buttons.append(InlineKeyboardButton('Отменить', callback_data=f'cancelWithdraw {withdrawId}'))
     buttons.append(InlineKeyboardButton('Подтвердить вывод', callback_data=f'applyWithdraw {withdrawId}'))
 
@@ -196,19 +198,26 @@ def get_cancel_create_project(support = False):
 
     return markup
 
-def get_admin_manage_project(idOrder, close):
+def get_admin_manage_project(idOrder, close, customerTgid = None, executorTgid = None):
     markup = InlineKeyboardMarkup(row_width=1)
 
     if close:
+        markup.row(InlineKeyboardButton('Начать диалог с исполнителем', callback_data=f'startDialog {executorTgid} -1'))
+        markup.row(InlineKeyboardButton('Начать диалог с заказчиком', callback_data=f'startDialog {customerTgid} -1'))
         markup.row(InlineKeyboardButton('Завершить проект в пользу Исполнителя', callback_data=f'аdminCloseProject {idOrder}'))
         markup.row(InlineKeyboardButton('Завершить проект в пользу Заказчика', callback_data=f'аdminСancelProject {idOrder}'))
     else:
+        if customerTgid:
+            markup.row(InlineKeyboardButton('Начать диалог', callback_data=f'startDialog {customerTgid} -1'))
         markup.row(InlineKeyboardButton('Отменить проект', callback_data=f'аdminСancelProject {idOrder}'))
 
     return markup
 
-def get_admin_access_project(idOrder):
+def get_admin_access_project(idOrder, customerTgid = None):
     markup = InlineKeyboardMarkup(row_width=1)
+
+    if customerTgid:
+        markup.row(InlineKeyboardButton('Начать диалог', callback_data=f'startDialog {customerTgid} -1'))
 
     markup.row(InlineKeyboardButton('Принять', callback_data=f'аdminAccessProject {idOrder}'))
     markup.row(InlineKeyboardButton('Отмена', callback_data=f'аdminСancelProject {idOrder}'))
@@ -216,9 +225,11 @@ def get_admin_access_project(idOrder):
     return markup
 
 
-def get_admin_access_executor(idExecutor):
+def get_admin_access_executor(idExecutor, userId=None):
     markup = InlineKeyboardMarkup(row_width=1)
 
+    if userId:
+        markup.row(InlineKeyboardButton('Начать диалог', callback_data=f'startDialog {userId} -1'))
     markup.row(InlineKeyboardButton('Принять', callback_data=f'аdminAccessExecutor {idExecutor}'))
     markup.row(InlineKeyboardButton('Отмена', callback_data=f'аdminСancelExecutor {idExecutor}'))
 

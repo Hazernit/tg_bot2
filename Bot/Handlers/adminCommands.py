@@ -34,7 +34,7 @@ async def withdraws(message: types.Message):
         text += f'Никнейм: {tguser.username}\n'
         text += f'URL: {tguser.mention}\n'
         
-        await bot.send_message(user.tgid, text, reply_markup=get_dialog_admin_withdraw_panel(withdraw.id))
+        await bot.send_message(user.tgid, text, reply_markup=get_dialog_admin_withdraw_panel(withdraw.id, userTgid=withdraw.user.tgid))
 
 @dp.callback_query_handler(lambda c: c.data.startswith("cancelWithdraw"))
 async def payment(callback_query: types.CallbackQuery):
@@ -140,7 +140,19 @@ async def projects(message: types.Message):
         text += f"Бюджет: {order.budget}\n" 
         text += f"Специализация: {order.specialization}\n"
 
-        await send_order_message(user.tgid, order, text, reply_markup=get_admin_manage_project(order.id, close=order.state == STATES["WORKED"]))
+        executorTgid = order.executor.tgid if order.executor else None
+
+        await send_order_message(
+            user.tgid, 
+            order, 
+            text, 
+            reply_markup=get_admin_manage_project(
+                order.id, 
+                close=order.state == STATES["WORKED"],
+                customerTgid=order.customer.tgid,
+                executorTgid=executorTgid
+            )
+        )
 
 @dp.callback_query_handler(lambda c: c.data.startswith("аdminCloseProject"))
 async def cancel_project(callback_query: types.CallbackQuery):
@@ -268,7 +280,7 @@ async def newprojects(message: types.Message):
         text += f"Бюджет: {order.budget}\n" 
         text += f"Специализация: {order.specialization}\n"
 
-        await send_order_message(user.tgid, order, text, reply_markup=get_admin_access_project(order.id))
+        await send_order_message(user.tgid, order, text, reply_markup=get_admin_access_project(order.id, customerTgid=order.customer.tgid))
 
 @dp.callback_query_handler(lambda c: c.data.startswith("аdminAccessProject"))
 async def access_project(callback_query: types.CallbackQuery):
@@ -345,7 +357,7 @@ async def newexecutors(message: types.Message):
         for spec in executor.specializations:
             text += f' - {ROLES[spec.specializationId]}\n'
 
-        await bot.send_message(user.tgid, text, reply_markup=get_admin_access_executor(executor.id))
+        await bot.send_message(user.tgid, text, reply_markup=get_admin_access_executor(executor.id, userId=executor.user.tgid))
 
 @dp.callback_query_handler(lambda c: c.data.startswith("аdminAccessExecutor"))
 async def access_executor(callback_query: types.CallbackQuery):

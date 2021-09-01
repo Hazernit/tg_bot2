@@ -1,4 +1,6 @@
-from Bot import dp, bot, session, dbContext
+from Bot.Handlers.selector import Selector
+from Bot.telegram import dp, bot, session
+from Bot.database import dbContext
 from Bot import get_specialty_panel_for_create_project, get_cancel_create_project
 from Bot import CreateOrderState
 from Bot.Entities import *
@@ -12,8 +14,8 @@ filesLocalStorage = {}
 async def create_project(message: types.Message):
     user = session.get(message.from_user.id)
 
-    if not user:
-        await bot.send_message(message.from_user.id, "Вы не зарегестрированы. Пропишите /start")
+    if not user or not user.customer or user.type != "customer":
+        await bot.send_message(message.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
         return
 
     await bot.send_message(user.tgid, "Введите название проекта", reply_markup=get_cancel_create_project())
@@ -21,20 +23,19 @@ async def create_project(message: types.Message):
     await CreateOrderState.Title.set()
 
 @dp.message_handler(state=CreateOrderState.Title)
+@dp.message_handler(lambda message: not message.text.startswith("selectCreateSpecialty"), state=CreateOrderState.Specialization)
 async def enter_title(message: types.Message, state: FSMContext):
     user = session.get(message.from_user.id)
 
     await state.update_data(title=message.text)
 
-    await bot.send_message(user.tgid, "Выберите тэг", reply_markup=get_specialty_panel_for_create_project())
-    
-    await CreateOrderState.next()
+    selector = Selector(user, ROLES, enter_specialization, lambda x: ROLES[x], selector_message="Выберите одно направление: ", multiple=False, state=state)
+    await selector.start_selector()
+    await CreateOrderState.Specialization.set()
 
-@dp.callback_query_handler(lambda c: c.data.startswith("selectCreateSpecialty"), state=CreateOrderState.Specialization)
-async def enter_specialization(callback_query: types.CallbackQuery, state: FSMContext):
-    user = session.get(callback_query.from_user.id)
-
-    specialtyId = int(callback_query.data.split()[1])
+async def enter_specialization(user, specialtyId, state=None):
+    if not state:
+        return
 
     await state.update_data(specialization=ROLES[specialtyId])
 
@@ -56,7 +57,7 @@ async def enter_description(message: types.Message, state: FSMContext):
 async def enter_file(message: types.Message, state: FSMContext):
     user = session.get(message.from_user.id)
     if message.text != None:
-        await bot.send_message(user.tgid, "Введите стоимость проекта")
+        await bot.send_message(user.tgid, "Введите стоимость проекта", reply_markup=get_cancel_create_project())
         await CreateOrderState.next()
         return
     elif message.document != None:
@@ -87,13 +88,13 @@ async def enter_file(message: types.Message, state: FSMContext):
 
 @dp.message_handler(lambda message: not message.text.isdigit(), state=CreateOrderState.Budget)
 async def invalid(message: types.Message, state: FSMContext):
-    await message.reply("Вы должны ввести число без плавающей запятой")
+    await message.reply("Вы должны ввести число без плавающей запятой", reply_markup=get_cancel_create_project())
 
 
 @dp.message_handler(lambda message: message.text.isdigit(), state=CreateOrderState.Budget)
 async def enter_pay(message: types.Message, state: FSMContext):
     user = session.get(message.from_user.id)
-
+    
     data = await state.get_data()
     title = data.get("title")
     description = data.get("description")
@@ -101,6 +102,8 @@ async def enter_pay(message: types.Message, state: FSMContext):
     typeData = data.get("typeData")
     specialization = data.get("specialization")
     budget = int(message.text)
+
+    await state.finish()
 
     if message.from_user.id in filesLocalStorage:
         filesLocalStorage.pop(message.from_user.id)
@@ -117,9 +120,12 @@ async def enter_pay(message: types.Message, state: FSMContext):
 
     await bot.send_message(user.tgid, "Проект создан и добавлен в очередь на проверку модераторами")
 
-    await state.finish()
-
 @dp.callback_query_handler(lambda c: c.data.startswith("cancelCreateProject"), state=CreateOrderState)
-async def enter_specialization(callback_query: types.CallbackQuery, state: FSMContext):
+async def cancel_create_project(callback_query: types.CallbackQuery, state: FSMContext):
+    user = session.get(callback_query.from_user.id)
+    
+    await bot.answer_callback_query(callback_query.id)
     await state.finish()
+    
+    await bot.send_message(callback_query.from_user.id, "Создание проекта отменено")
     

@@ -1,5 +1,6 @@
-from Bot import dp, bot, session, dbContext
-from Bot import get_start_panel, get_specialty_panel, get_customer_panel, get_executor_panel
+from Bot.telegram import dp, bot, session
+from Bot.database import dbContext
+from Bot import get_start_panel, get_customer_panel, get_executor_panel
 from Bot.Entities import *
 from aiogram import types
 
@@ -7,14 +8,14 @@ from aiogram import types
 async def change_profile(message: types.Message):
     user = session.get(message.from_user.id)
 
-    if not user:
-        await bot.send_message(message.from_user.id, "Вы не зарегестрированы. Пропишите /start")
+    if not user or not (user.customer or user.executor):
+        await bot.send_message(message.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
         return
 
     reply_markup = None
     if user.type == "executor":
         if not user.customer:
-            await bot.send_message(user.tgid, "Вы не зарегестрированы как Заказчик")
+            await bot.send_message(user.tgid, "Вы не зарегестрированы как Заказчик. Зайдите в 'Мой профиль' для регистрации.")
             return
         user.type = "customer"
         dbContext.commit()
@@ -22,7 +23,7 @@ async def change_profile(message: types.Message):
         await bot.send_message(user.tgid, "Вы теперь в профиле Заказчика", reply_markup=reply_markup) 
     elif user.type == "customer":
         if not user.executor:
-            await bot.send_message(user.tgid, "Вы не зарегестрированы как Исполнитель")
+            await bot.send_message(user.tgid, "Вы не зарегестрированы как Исполнитель. Зайдите в 'Мой профиль' для регистрации.")
             return
         
         if user.executor.wait_confirm:

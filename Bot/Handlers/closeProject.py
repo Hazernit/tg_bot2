@@ -1,7 +1,6 @@
 from os import stat
-
-from sqlalchemy.sql.sqltypes import ARRAY
-from Bot import dp, bot, session, dbContext
+from Bot.telegram import dp, bot, session
+from Bot.database import dbContext
 from Bot import AssessmentState, get_dialog_rating, get_criteria_markup
 from Bot.Entities import *
 from aiogram import types
@@ -14,7 +13,7 @@ async def closeProject(callback_query: types.CallbackQuery):
     await bot.answer_callback_query(callback_query.id)
 
     if not user:
-        await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. Пропишите /start")
+        await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
         return
 
     projectId = int(callback_query.data.split()[1])
@@ -37,8 +36,22 @@ async def closeProject(callback_query: types.CallbackQuery):
 
         await AssessmentState.Rating.set()
 
+        executorState = dp.current_state(chat=order.executor.tgid, user=order.executor.tgid)
+        await executorState.set_state(AssessmentState.Rating)
+
         order.executor.user.wallet.balance = order.executor.user.wallet.balance + order.budget
         dbContext.commit()
+
+@dp.callback_query_handler(lambda c: c.data.startswith("closeRating"), state=AssessmentState.Rating)
+async def close_rating(callback_query: types.CallbackQuery, state: FSMContext):
+    user = session.get(callback_query.from_user.id)
+
+    if not user:
+        await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
+        return
+
+    await bot.answer_callback_query(callback_query.id, text="Вы не оставили отзыв", show_alert=True)
+    await state.finish()
 
 @dp.callback_query_handler(lambda c: c.data.startswith("applyRating"), state=AssessmentState.Rating)
 async def enter_rating(callback_query: types.CallbackQuery, state: FSMContext):
@@ -46,7 +59,7 @@ async def enter_rating(callback_query: types.CallbackQuery, state: FSMContext):
     await bot.answer_callback_query(callback_query.id)
 
     if not user:
-        await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. Пропишите /start")
+        await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
         return
 
     type = callback_query.data.split()[1]
@@ -63,7 +76,7 @@ async def enter_comment(message: types.Message, state: FSMContext):
     user = session.get(message.from_user.id)
 
     if not user:
-        await bot.send_message(message.from_user.id, "Вы не зарегестрированы. Пропишите /start")
+        await bot.send_message(message.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
         return
 
     await state.update_data(comment=message.text)
@@ -136,5 +149,16 @@ async def closeProject(callback_query: types.CallbackQuery, state: FSMContext):
 
         dbContext.commit()
     
+    await bot.send_photo(
+        user.tgid, 
+        photo=types.InputFile("resource/cp1.jpg"), 
+        caption="Какой ты котик😋. Уффф!\n"
+                "Спасибо за использование нашего сервиса🥰\n"
+                "Обращайся снова😉"
+    )
+    if type == "executor":
+        await bot.send_message(order.executor.tgid, "Заказчик оставил Вам отзыв!😋")
+    elif type == "customer":
+        await bot.send_message(order.customer.tgid, "Исполнитель оставил Вам отзыв!😋")
 
     await state.finish()

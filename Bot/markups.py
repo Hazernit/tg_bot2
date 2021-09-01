@@ -1,35 +1,52 @@
-from constants import CRITERIA
+from sqlalchemy.sql.elements import False_
+from constants import CRITERIA, ROLES, SUPPORT_URL
 from aiogram.types import ReplyKeyboardRemove, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
+
+support_button = InlineKeyboardButton('Поддержка', url=SUPPORT_URL)
+
+def get_start_panel():
+    markup = InlineKeyboardMarkup()
+
+    markup.row(
+        InlineKeyboardButton("Исполнитель", callback_data="executor"), 
+        InlineKeyboardButton("Заказчик", callback_data="customer")
+    )
+
+    markup.row(support_button)
+
+    return markup
 
 def get_executor_panel():
     markup = ReplyKeyboardMarkup(resize_keyboard=True)
 
-    search_button = KeyboardButton("Поиск заказов")
-    profile_button = KeyboardButton("Мой профиль")
-    change_type_button = KeyboardButton("Сменить профиль")
+    markup.row(
+        KeyboardButton("Поиск заказов"), 
+        KeyboardButton("Мой профиль"), 
+        KeyboardButton("Сменить профиль")
+    )
 
-    markup.row(search_button, profile_button, change_type_button)
+    markup.row(KeyboardButton("Проекты"))
 
-    projects_button = KeyboardButton("Проекты")
-    markup.row(projects_button)
+    markup.row(KeyboardButton('Поддержка'))
 
     return markup
     
 def get_customer_panel():
     markup = ReplyKeyboardMarkup(resize_keyboard=True)
 
-    create_project_button = KeyboardButton("Создать проект")
-    profile_button = KeyboardButton("Мой профиль")
-    change_type_button = KeyboardButton("Сменить профиль")
+    markup.row(
+        KeyboardButton("Создать проект"), 
+        KeyboardButton("Мой профиль"), 
+        KeyboardButton("Сменить профиль")
+    )
 
-    markup.row(create_project_button, profile_button, change_type_button)
+    markup.row(KeyboardButton("Проекты"))
 
-    projects_button = KeyboardButton("Проекты")
-    markup.row(projects_button)
+    markup.row(KeyboardButton('Поддержка'))
 
     return markup
 
-def get_dialog_customer_panel(show_take = True):
+def get_dialog_panel(show_take = False):
     markup = ReplyKeyboardMarkup(resize_keyboard=True)
 
     buttons = []
@@ -43,71 +60,68 @@ def get_dialog_customer_panel(show_take = True):
 
     return markup
 
-def get_dialog_executor_panel():
-    markup = ReplyKeyboardMarkup(resize_keyboard=True)
-
-    exit_dialog_button = KeyboardButton("Выйти")
-
-    markup.row(exit_dialog_button)
-
-    return markup
-
-def get_start_panel():
+def get_selector_panel(data, apply=True, support=False, cancel=False, cancel_callback_data=None):
     markup = InlineKeyboardMarkup()
 
-    executor_button = InlineKeyboardButton("Исполнитель", callback_data="executor")
-    customer_button = InlineKeyboardButton("Заказчик", callback_data="customer")
+    buttons = []
+    for i, value in enumerate(data):
+        buttons.append(InlineKeyboardButton(value, callback_data=f'select {i}'))
 
-    markup.row(executor_button, customer_button)
+    markup.add(*buttons)
 
-    return markup
+    if apply:
+        markup.row(InlineKeyboardButton('Применить', callback_data=f'applySelector'))
 
-def get_specialty_panel():
-    markup = InlineKeyboardMarkup(resize_keyboard = True, selective = True)
+    if support:
+        markup.row(support_button)
 
-    button_3 = InlineKeyboardButton('Гуманитарий', callback_data='selectSpecialty 0')
-    button_4 = InlineKeyboardButton('Программист', callback_data='selectSpecialty 1')
-    button_5 = InlineKeyboardButton('Юрист', callback_data='selectSpecialty 2')
-    button_6 = InlineKeyboardButton('Технарь', callback_data='selectSpecialty 3')
-    button_7 = InlineKeyboardButton('Естественник', callback_data='selectSpecialty 4')
-    button_8 = InlineKeyboardButton('Экономист', callback_data='selectSpecialty 5')
-    button_apply = InlineKeyboardButton('Применить', callback_data='applySpecialty')
-
-    markup.add(button_3, button_4, button_5, button_6, button_7, button_8)
-    markup.row(button_apply)
+    if cancel and cancel_callback_data:
+        markup.row(InlineKeyboardButton('Отмена', callback_data=f'{cancel_callback_data}'))
 
     return markup
 
 def get_specialty_panel_for_create_project():
     markup = InlineKeyboardMarkup(resize_keyboard = True, selective = True)
 
-    button_3 = InlineKeyboardButton('Гуманитарий', callback_data='selectCreateSpecialty 0')
-    button_4 = InlineKeyboardButton('Программист', callback_data='selectCreateSpecialty 1')
-    button_5 = InlineKeyboardButton('Юрист', callback_data='selectCreateSpecialty 2')
-    button_6 = InlineKeyboardButton('Технарь', callback_data='selectCreateSpecialty 3')
-    button_7 = InlineKeyboardButton('Естественник', callback_data='selectCreateSpecialty 4')
-    button_8 = InlineKeyboardButton('Экономист', callback_data='selectCreateSpecialty 5')
+    buttons = []
+    for i, role in enumerate(ROLES):
+        buttons.append(InlineKeyboardButton(role, callback_data=f'selectCreateSpecialty {i}'))
 
-    markup.add(button_3, button_4, button_5, button_6, button_7, button_8)
+    markup.add(*buttons)
+    markup.row(InlineKeyboardButton('Отмена', callback_data='cancelCreateProject'))
 
     return markup
 
+def get_specialty_panel_for_change_tags():
+    markup = InlineKeyboardMarkup(resize_keyboard = True, selective = True)
 
-def get_dialog_panel(projectId, tgid, confirmationPay = False, closeProject = False, cancelProject = False):
+    buttons = []
+    for i, role in enumerate(ROLES):
+        buttons.append(InlineKeyboardButton(role, callback_data=f'selectSpecialty {i}'))
+
+    markup.add(*buttons)
+    markup.row(InlineKeyboardButton('Применить', callback_data='applyChangeTagsSpecialty'))
+
+    return markup
+
+#-1 значит что проекта нет
+def get_project_panel(tgid, projectId = -1, confirmationPay = False, closeProject = False, cancelProject = False):
     markup = InlineKeyboardMarkup(row_width=1)
 
     buttons = []
+    
     if tgid != None:
-        buttons.append(InlineKeyboardButton('Начать диалог', callback_data=f'startDialog {projectId} {tgid}'))
+        buttons.append(InlineKeyboardButton('Начать диалог', callback_data=f'startDialog {tgid} {projectId}'))
 
-    if confirmationPay:
-        buttons.append(InlineKeyboardButton('✅Подтвердить оплату', callback_data=f'confirmationPay {projectId}'))
+    if projectId != -1:
+        if confirmationPay:
+            buttons.append(InlineKeyboardButton('✅Подтвердить оплату', callback_data=f'confirmationPay {projectId}'))
 
-    if closeProject:
-        buttons.append(InlineKeyboardButton('Завершить проект', callback_data=f'closeProject {projectId}'))
+        if closeProject:
+            buttons.append(InlineKeyboardButton('Завершить проект', callback_data=f'closeProject {projectId}'))
 
-    if cancelProject:
-        buttons.append(InlineKeyboardButton('Отменить проект', callback_data=f'cancelProject {projectId}'))
+        if cancelProject:
+            buttons.append(InlineKeyboardButton('Отменить проект', callback_data=f'cancelProject {projectId}'))
 
     markup.add(*buttons)
 
@@ -119,9 +133,10 @@ def get_dialog_profile_panel(isExecutor, registerExecutor = False, registerCusto
     buttons = []
 
     buttons.append(InlineKeyboardButton('Вывести деньги', callback_data=f'openWithdrawOfMoney'))
+    buttons.append(InlineKeyboardButton('Отзывы', callback_data=f'showAssessments'))
 
     if isExecutor:
-        buttons.append(InlineKeyboardButton('Изменить теги', callback_data=f'executor'))
+        buttons.append(InlineKeyboardButton('Изменить теги', callback_data=f'startChangeTags'))
 
     if registerExecutor:
         buttons.append(InlineKeyboardButton('Зарегестрироваться как Исполнитель', callback_data=f'executor'))
@@ -133,11 +148,13 @@ def get_dialog_profile_panel(isExecutor, registerExecutor = False, registerCusto
 
     return markup
 
-def get_dialog_admin_withdraw_panel(withdrawId):
+def get_dialog_admin_withdraw_panel(withdrawId, userTgid=None):
     markup = InlineKeyboardMarkup(row_width=1)
 
     buttons = []
 
+    if userTgid:
+        markup.row(InlineKeyboardButton('Начать диалог', callback_data=f'startDialog {userTgid} -1'))
     buttons.append(InlineKeyboardButton('Отменить', callback_data=f'cancelWithdraw {withdrawId}'))
     buttons.append(InlineKeyboardButton('Подтвердить вывод', callback_data=f'applyWithdraw {withdrawId}'))
 
@@ -146,7 +163,7 @@ def get_dialog_admin_withdraw_panel(withdrawId):
     return markup
 
 def get_dialog_rating(type, idOrder):
-    markup = InlineKeyboardMarkup(row_width=1)
+    markup = InlineKeyboardMarkup(row_width=1, resize_keyboard = True)
 
     buttons = []
 
@@ -154,11 +171,12 @@ def get_dialog_rating(type, idOrder):
         buttons.append(InlineKeyboardButton(str(i), callback_data=f'applyRating {type} {idOrder} {i}'))
 
     markup.add(*buttons)
+    markup.row(InlineKeyboardButton("Отмена", callback_data=f'closeRating'))
 
     return markup
 
 def get_criteria_markup():
-    markup = InlineKeyboardMarkup(row_width=1)
+    markup = InlineKeyboardMarkup(row_width=2)
 
     buttons = []
 
@@ -170,22 +188,36 @@ def get_criteria_markup():
 
     return markup
 
-def get_cancel_create_project():
+def get_cancel_create_project(support = False):
     markup = InlineKeyboardMarkup(row_width=1)
 
     markup.row(InlineKeyboardButton('Отмена', callback_data='cancelCreateProject'))
 
-    return markup
-
-def get_admin_cancel_project(idOrder):
-    markup = InlineKeyboardMarkup(row_width=1)
-
-    markup.row(InlineKeyboardButton('Отмена', callback_data=f'аdminСancelProject {idOrder}'))
+    if support:
+        markup.row(support_button)
 
     return markup
 
-def get_admin_access_project(idOrder):
+def get_admin_manage_project(idOrder, close, customerTgid = None, executorTgid = None):
     markup = InlineKeyboardMarkup(row_width=1)
+
+    if close:
+        markup.row(InlineKeyboardButton('Начать диалог с исполнителем', callback_data=f'startDialog {executorTgid} -1'))
+        markup.row(InlineKeyboardButton('Начать диалог с заказчиком', callback_data=f'startDialog {customerTgid} -1'))
+        markup.row(InlineKeyboardButton('Завершить проект в пользу Исполнителя', callback_data=f'аdminCloseProject {idOrder}'))
+        markup.row(InlineKeyboardButton('Завершить проект в пользу Заказчика', callback_data=f'аdminСancelProject {idOrder}'))
+    else:
+        if customerTgid:
+            markup.row(InlineKeyboardButton('Начать диалог', callback_data=f'startDialog {customerTgid} -1'))
+        markup.row(InlineKeyboardButton('Отменить проект', callback_data=f'аdminСancelProject {idOrder}'))
+
+    return markup
+
+def get_admin_access_project(idOrder, customerTgid = None):
+    markup = InlineKeyboardMarkup(row_width=1)
+
+    if customerTgid:
+        markup.row(InlineKeyboardButton('Начать диалог', callback_data=f'startDialog {customerTgid} -1'))
 
     markup.row(InlineKeyboardButton('Принять', callback_data=f'аdminAccessProject {idOrder}'))
     markup.row(InlineKeyboardButton('Отмена', callback_data=f'аdminСancelProject {idOrder}'))
@@ -193,10 +225,50 @@ def get_admin_access_project(idOrder):
     return markup
 
 
-def get_admin_access_executor(idExecutor):
+def get_admin_access_executor(idExecutor, userId=None):
     markup = InlineKeyboardMarkup(row_width=1)
 
+    if userId:
+        markup.row(InlineKeyboardButton('Начать диалог', callback_data=f'startDialog {userId} -1'))
     markup.row(InlineKeyboardButton('Принять', callback_data=f'аdminAccessExecutor {idExecutor}'))
     markup.row(InlineKeyboardButton('Отмена', callback_data=f'аdminСancelExecutor {idExecutor}'))
+
+    return markup
+
+def get_cancel_payment_button(support = False):
+    markup = InlineKeyboardMarkup()
+
+    markup.row(InlineKeyboardButton('Отмена', callback_data=f'cancelPaymentState'))
+    if support:
+        markup.row(support_button)
+
+    return markup
+
+def get_internal_payment_button(orderId):
+    markup = InlineKeyboardMarkup()
+
+    markup.row(InlineKeyboardButton('Оплатить со внутреннего счёта', callback_data=f'paymentInternal {orderId}'))
+
+    return markup
+
+def get_support_button():
+    markup = InlineKeyboardMarkup()
+
+    markup.row(support_button)
+
+    return markup
+
+def get_link_button(text, url):
+    markup = InlineKeyboardMarkup()
+
+    markup.row(InlineKeyboardButton(text, url=url))
+
+    return markup
+
+def get_payment_markup(url, projectId):
+    markup = InlineKeyboardMarkup()
+
+    markup.row(InlineKeyboardButton('Оплатить', url=url))
+    markup.row(InlineKeyboardButton('Оплатить со внутреннего счёта', callback_data=f'paymentInternal {projectId}'))
 
     return markup

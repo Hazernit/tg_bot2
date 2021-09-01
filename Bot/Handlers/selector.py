@@ -1,0 +1,97 @@
+from Bot.telegram import dp, bot, session
+from Bot import get_selector_panel
+from Bot.Entities import *
+from aiogram import types
+
+localStorage = {}
+
+class Selector:
+    def __init__(
+        self, 
+        user : User, 
+        data : list, 
+        callback_answer_function, 
+        callback_print_function, 
+        apply : bool = True,
+        support : bool = False, 
+        cancel : bool = False, 
+        cancel_callback_data : str = None,
+        multiple = True,
+        selector_message = "Выберите: ",
+        **kwargs
+    ) -> None:
+        self.user = user 
+        self.data = data 
+        self.callback_answer_function = callback_answer_function
+        self.callback_print_function = callback_print_function
+        self.apply = apply
+        self.support = support
+        self.cancel = cancel
+        self.cancel_callback_data = cancel_callback_data
+        self.multiple = multiple
+        self.selector_message = selector_message
+        self.kwargs = kwargs
+
+        self.storage = []
+
+    async def start_selector(self):
+        localStorage[self.user.tgid] = self
+
+        await bot.send_message(self.user.tgid, self.selector_message, reply_markup=get_selector_panel(self.data, apply=self.apply, support=self.support, cancel=self.cancel, cancel_callback_data=self.cancel_callback_data))
+
+
+
+
+@dp.callback_query_handler(lambda c: c.data == "applySelector", state="*")
+async def applySelector(callback_query: types.CallbackQuery):
+    user = session.get(callback_query.from_user.id)
+    await bot.answer_callback_query(callback_query.id)
+
+    if not user:
+        await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
+        return
+
+    if not user.tgid in localStorage:
+        await bot.send_message(callback_query.from_user.id, "Вы уже выбирали")
+        return
+
+    selector = localStorage[user.tgid]
+
+    await selector.callback_answer_function(user, selector.storage, **selector.kwargs)
+
+    localStorage.pop(user.tgid)
+
+@dp.callback_query_handler(lambda c: c.data.startswith("select "), state="*")
+async def select(callback_query: types.CallbackQuery):
+    user = session.get(callback_query.from_user.id)
+    await bot.answer_callback_query(callback_query.id)
+
+    if not user:
+        await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
+        return
+
+    if not user.tgid in localStorage:
+        await bot.send_message(callback_query.from_user.id, "Вы уже выбирали")
+        return
+
+    selector = localStorage[user.tgid]
+
+    selectId = int(callback_query.data.split()[1])
+
+    if selector.multiple:
+        for value in selector.storage:
+            if value == selectId:
+                selector.storage.remove(value)
+
+                await bot.send_message(user.tgid, f"Убрано {selector.callback_print_function(selectId)}")
+                return
+
+        selector.storage.append(selectId)
+
+        await bot.send_message(user.tgid, f"Добавлено {selector.callback_print_function(selectId)}")
+    else:
+        selector.storage = selectId
+        await bot.send_message(user.tgid, f"Выбрано {selector.callback_print_function(selectId)}")
+
+        if not selector.apply:
+            applySelector(callback_query)

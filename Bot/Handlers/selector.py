@@ -18,6 +18,7 @@ class Selector:
         cancel_callback_data : str = None,
         multiple = True,
         selector_message = "Выберите: ",
+        is_null_answer = False,
         **kwargs
     ) -> None:
         self.user = user 
@@ -30,6 +31,7 @@ class Selector:
         self.cancel_callback_data = cancel_callback_data
         self.multiple = multiple
         self.selector_message = selector_message
+        self.is_null_answer = is_null_answer
         self.kwargs = kwargs
 
         self.storage = []
@@ -56,6 +58,14 @@ async def applySelector(callback_query: types.CallbackQuery):
         return
 
     selector = localStorage[user.tgid]
+
+    if not selector.is_null_answer:
+        if selector.multiple and len(selector.storage) == 0:
+            await bot.send_message(callback_query.from_user.id, "Вы ничего не выбрали")
+            return
+        if not selector.multiple and isinstance(selector.storage, list):
+            await bot.send_message(callback_query.from_user.id, "Вы ничего не выбрали")
+            return
 
     await selector.callback_answer_function(user, selector.storage, **selector.kwargs)
 

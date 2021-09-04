@@ -4,4 +4,4 @@ config.json
 *.env
 .idea/*
 venv/*
-docker-compose*
+docker-compose*.yml

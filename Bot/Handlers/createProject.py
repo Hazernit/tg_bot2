@@ -1,6 +1,6 @@
 from Bot.Handlers.selector import Selector
-from Bot.telegram import dp, bot, session
-from Bot.database import dbContext
+from Bot.telegram import dp, bot
+from Bot.database import create_new_session
 from Bot import get_specialty_panel_for_create_project, get_cancel_create_project
 from Bot import CreateOrderState
 from Bot.Entities import *
@@ -12,52 +12,48 @@ filesLocalStorage = {}
 
 @dp.message_handler(lambda message: message.text == "Создать проект")
 async def create_project(message: types.Message):
-    user = session.get(message.from_user.id)
+    with create_new_session() as session:
+        user = session.query(User).filter_by(tgid=message.from_user.id).first()
 
-    if not user or not user.customer or user.type != "customer":
-        await bot.send_message(message.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
-        return
+        if not user or not user.customer or user.type != "customer":
+            await bot.send_message(message.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
+            return
 
-    await bot.send_message(user.tgid, "Введите название проекта", reply_markup=get_cancel_create_project())
+        await bot.send_message(user.tgid, "Введите название проекта", reply_markup=get_cancel_create_project())
 
-    await CreateOrderState.Title.set()
+        await CreateOrderState.Title.set()
 
 @dp.message_handler(state=CreateOrderState.Title)
 @dp.message_handler(lambda message: not message.text.startswith("selectCreateSpecialty"), state=CreateOrderState.Specialization)
 async def enter_title(message: types.Message, state: FSMContext):
-    user = session.get(message.from_user.id)
-
     await state.update_data(title=message.text)
-
-    selector = Selector(user, ROLES, enter_specialization, lambda x: ROLES[x], selector_message="Выберите одно направление: ", multiple=False, state=state)
+        
+    selector = Selector(message.from_user.id, ROLES, enter_specialization, lambda x: ROLES[x], selector_message="Выберите одно направление: ", multiple=False, state=state)
     await selector.start_selector()
     await CreateOrderState.Specialization.set()
 
-async def enter_specialization(user, specialtyId, state=None):
+async def enter_specialization(user_tgid, specialtyId, state=None):
     if not state:
         return
 
     await state.update_data(specialization=ROLES[specialtyId])
 
-    await bot.send_message(user.tgid, "Введите описание проекта", reply_markup=get_cancel_create_project())
+    await bot.send_message(user_tgid, "Введите описание проекта", reply_markup=get_cancel_create_project())
 
     await CreateOrderState.next()
 
 @dp.message_handler(state=CreateOrderState.Description)
 async def enter_description(message: types.Message, state: FSMContext):
-    user = session.get(message.from_user.id)
-
     await state.update_data(description=message.text)
 
-    await bot.send_message(user.tgid, "Пришлите файл для закрепления или пришлите любое сообщение чтоб пропустить этот шаг", reply_markup=get_cancel_create_project())
+    await bot.send_message(message.from_user.id, "Пришлите файл для закрепления или пришлите любое сообщение чтоб пропустить этот шаг", reply_markup=get_cancel_create_project())
 
     await CreateOrderState.next()
 
 @dp.message_handler(state=CreateOrderState.Files, content_types=['document', 'photo', 'text'])
 async def enter_file(message: types.Message, state: FSMContext):
-    user = session.get(message.from_user.id)
     if message.text != None:
-        await bot.send_message(user.tgid, "Введите стоимость проекта", reply_markup=get_cancel_create_project())
+        await bot.send_message(message.from_user.id, "Введите стоимость проекта", reply_markup=get_cancel_create_project())
         await CreateOrderState.next()
         return
     elif message.document != None:
@@ -74,7 +70,7 @@ async def enter_file(message: types.Message, state: FSMContext):
         if message.from_user.id not in filesLocalStorage:
             filesLocalStorage[message.from_user.id] = [fileData]
 
-            await bot.send_message(user.tgid, "Введите стоимость проекта")
+            await bot.send_message(message.from_user.id, "Введите стоимость проекта")
             await state.update_data(files=filesLocalStorage[message.from_user.id], typeData=typeData)
             await CreateOrderState.next()
         else:
@@ -82,7 +78,7 @@ async def enter_file(message: types.Message, state: FSMContext):
 
             await state.update_data(files=filesLocalStorage[message.from_user.id], typeData=typeData)
     else:
-        await bot.send_message(user.tgid, "Введите стоимость проекта")
+        await bot.send_message(message.from_user.id, "Введите стоимость проекта")
         await state.update_data(files=[fileData], typeData=typeData)
         await CreateOrderState.next()
 
@@ -93,8 +89,6 @@ async def invalid(message: types.Message, state: FSMContext):
 
 @dp.message_handler(lambda message: message.text.isdigit(), state=CreateOrderState.Budget)
 async def enter_pay(message: types.Message, state: FSMContext):
-    user = session.get(message.from_user.id)
-    
     data = await state.get_data()
     title = data.get("title")
     description = data.get("description")
@@ -108,22 +102,23 @@ async def enter_pay(message: types.Message, state: FSMContext):
     if message.from_user.id in filesLocalStorage:
         filesLocalStorage.pop(message.from_user.id)
 
-    order = Order(customer=user.customer, title=title, description=description, budget=budget, state=STATES["WAIT"], specialization=specialization)
-    dbContext.add(order)
+    with create_new_session() as session:
+        user = session.query(User).filter_by(tgid=message.from_user.id).first()
 
-    if files != None:
-        for i in files:
-            attachment = Attachment(order=order, path=i, type=typeData)
-            dbContext.add(attachment)
+        order = Order(customer=user.customer, title=title, description=description, budget=budget, state=STATES["WAIT"], specialization=specialization)
+        session.add(order)
 
-    dbContext.commit()
+        if files != None:
+            for i in files:
+                attachment = Attachment(order=order, path=i, type=typeData)
+                session.add(attachment)
 
-    await bot.send_message(user.tgid, "Проект создан и добавлен в очередь на проверку модераторами")
+        session.commit()
+
+        await bot.send_message(user.tgid, "Проект создан и добавлен в очередь на проверку модераторами")
 
 @dp.callback_query_handler(lambda c: c.data.startswith("cancelCreateProject"), state=CreateOrderState)
 async def cancel_create_project(callback_query: types.CallbackQuery, state: FSMContext):
-    user = session.get(callback_query.from_user.id)
-    
     await bot.answer_callback_query(callback_query.id)
     await state.finish()
     

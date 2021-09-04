@@ -1,42 +1,54 @@
-from Bot import engine, Base, session, dbContext, User, start_bot, registerUser
-from Bot.Entities import *
-import Bot
-from sqlalchemy_utils import database_exists, create_database
-from sqlalchemy import func, text, and_
+import logging.config
+from constants import LOGGING_CONFIG
+logging.config.dictConfig(LOGGING_CONFIG)
 
-try:
-    if not database_exists(engine.url): 
-        create_database(engine.url)       
-        print("New Database Created") 
-    else:
-        print("Database Already Exists")
-except:
-    print("Waiting DB...")
-    exit()
+logger = logging.getLogger(__name__)
+
+logger.info("Initialization of modules...")
+
+from Bot import engine, Base, create_new_session, User, start_bot, registerUser
+from Bot.Entities import *
+from sqlalchemy_utils import database_exists, create_database
+
+while True: 
+    try:
+        if not database_exists(engine.url): 
+            create_database(engine.url)       
+            logger.info("New Database Created") 
+        else:
+            logger.info("Database already exists")
+
+        break
+    except:
+        logger.error("Error creating database. Waiting DB...")
 
 Base.metadata.create_all(engine)
 
-if dbContext.query(User).count() == 0:
-    user = registerUser(736920899) # Я
-    role = Role(user)
-    role.init_main_admin()
-    user.role = role
-    dbContext.add(role)
+with create_new_session() as session:
+    if session.query(User).count() == 0:
+        user = registerUser(session, 736920899) # Я
+        role = Role(user)
+        role.init_main_admin()
+        user.role = role
+        session.add(role)
 
-    user = registerUser(651741256) # Дима
-    role = Role(user)
-    role.init_main_admin()
-    user.role = role
-    dbContext.add(role)
+        user = registerUser(session, 651741256) # Дима
+        role = Role(user)
+        role.init_main_admin()
+        user.role = role
+        session.add(role)
 
-    user = registerUser(492075107) # Егор
-    role = Role(user)
-    role.init_main_admin()
-    user.role = role
-    dbContext.add(role)
+        user = registerUser(session, 492075107) # Егор
+        role = Role(user)
+        role.init_main_admin()
+        user.role = role
+        session.add(role)
 
-    dbContext.commit()
+        session.commit()
 
+        logger.info("Administrator accounts created")
+
+logger.info("Starting bot...")
 start_bot()
 
 # TODO

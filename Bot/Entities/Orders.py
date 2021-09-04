@@ -1,4 +1,4 @@
-from Bot import dbContext, Base
+from Bot import Base
 from sqlalchemy import Column, Integer, String, Text, ForeignKey
 from sqlalchemy.orm import relationship
 

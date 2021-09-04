@@ -2,7 +2,6 @@ import requests
 import uuid
 import json
 import datetime
-import time
 from configReader import QIWI_SECRET_KEY
 
 def create_invoice(tgid, amount, comment):

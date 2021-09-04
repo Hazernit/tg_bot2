@@ -1,5 +1,5 @@
-from Bot import dbContext, Base
-from sqlalchemy import Column, Integer, String, ForeignKey, Boolean
+from Bot import Base
+from sqlalchemy import Column, Integer, ForeignKey, Boolean
 from sqlalchemy.orm import relationship
 
 class Executor(Base):

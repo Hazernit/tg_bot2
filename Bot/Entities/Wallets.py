@@ -1,6 +1,6 @@
 from sqlalchemy.sql.sqltypes import DECIMAL, FLOAT
-from Bot import dbContext, Base
-from sqlalchemy import Column, Integer, String, ForeignKey
+from Bot import Base
+from sqlalchemy import Column, Integer
 from sqlalchemy.orm import relationship
 
 class Wallet(Base):

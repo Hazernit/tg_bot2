@@ -1,7 +1,8 @@
-from Bot import dbContext, Base
-from sqlalchemy import Column, Integer, String, ForeignKey
-from sqlalchemy.orm import relationship
+from Bot import Base
 from constants import ADMIN_ROLES
+from sqlalchemy import Column, ForeignKey, Integer, String
+from sqlalchemy.orm import relationship
+
 
 class Role(Base):
     __tablename__ = 'roles'

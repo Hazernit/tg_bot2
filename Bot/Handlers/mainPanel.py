@@ -34,5 +34,7 @@ async def change_profile(message: types.Message):
         dbContext.commit()
         reply_markup = get_executor_panel()
         await bot.send_message(user.tgid, "Вы теперь в профиле Исполнителя", reply_markup=reply_markup) 
+    else: 
+        await bot.send_message(user.tgid, "Вы не вошли не в один из аккаунтов. Для входа впишите /start") 
 
     session.update(user.tgid)

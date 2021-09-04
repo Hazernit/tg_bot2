@@ -12,6 +12,13 @@ services:
       - ./data:/var/lib/mysql
   server:
     build: .
+    environment: 
+      TELEGRAM_API_TOKEN: 1666488828:AAEFnsDOnef_W30mUg-ftZacUc8HsJWR_V4
+      QIWI_SECRET_KEY: eyJ2ZXJzaW9uIjoiUDJQIiwiZGF0YSI6eyJwYXlpbl9tZXJjaGFudF9zaXRlX3VpZCI6ImVzbHdjay0wMCIsInVzZXJfaWQiOiI3OTI2NDI0MjE3MyIsInNlY3JldCI6ImMxMDBhNzA0NTgyOGQ4MTlhYWU3YzRiMWE0NTU0MmU5YjNkYzczMjI1YzcxYjM5ZTZlNzViMWQwODg0YzE1ODIifX0=
+      DATABASE_HOST: db
+      DATABASE_USER: root
+      DATABASE_PASSWORD: 
+      DATABASE_DB: maindb
     container_name: Server 
     restart: always
     links: 

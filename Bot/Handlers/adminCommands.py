@@ -382,7 +382,11 @@ async def access_executor(callback_query: types.CallbackQuery):
     dbContext.commit()
 
     await bot.send_message(user.tgid, "Аккаунт одобрен")
-    await bot.send_message(executor.tgid, "Ваш аккаунт одобрен администрацией")
+
+    text = "Ваш аккаунт одобрен администрацией\n"
+    if executor.user.type == None:
+        text += "Войдите в аккаунт введя /start"
+    await bot.send_message(executor.tgid, text)
 
 @dp.callback_query_handler(lambda c: c.data.startswith("аdminСancelExecutor"))
 async def cancel_executor(callback_query: types.CallbackQuery):

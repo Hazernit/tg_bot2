@@ -9,6 +9,8 @@ logger.info("Initialization of modules...")
 from Bot import engine, Base, create_new_session, User, start_bot, registerUser
 from Bot.Entities import *
 from sqlalchemy_utils import database_exists, create_database
+import time
+
 
 while True: 
     try:
@@ -21,6 +23,7 @@ while True:
         break
     except:
         logger.error("Error creating database. Waiting DB...")
+        time.sleep(1)
 
 Base.metadata.create_all(engine)
 

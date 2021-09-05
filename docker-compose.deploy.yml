@@ -1,0 +1,29 @@
+version: '3.3'
+services:
+  sql:
+    image: mysql
+    container_name: MySQL 
+    restart: always
+    environment: 
+      MYSQL_DATABASE: maindb
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_ROOT_PASSWORD: ""
+    volumes: 
+      - ./data:/var/lib/mysql
+  server:
+    image: hazernit/freelancebot
+    environment: 
+      TELEGRAM_API_TOKEN: ${TELEGRAM_API_TOKEN}
+      QIWI_SECRET_KEY: ${QIWI_SECRET_KEY}
+      DATABASE_HOST: db
+      DATABASE_USER: root
+      DATABASE_PASSWORD: 
+      DATABASE_DB: maindb
+    container_name: Server 
+    restart: always
+    links: 
+      - sql:db
+    depends_on: 
+      - sql
+
+       

@@ -1,3 +1,5 @@
+from aiogram.types import ParseMode
+
 from Bot.telegram import dp, bot
 from Bot import get_selector_panel
 from Bot.database import create_new_session
@@ -106,7 +108,8 @@ async def select(callback_query: types.CallbackQuery):
             await bot.send_message(user.tgid, f"Добавлено {selector.callback_print_function(selectId)}")
         else:
             selector.storage = selectId
-            await bot.send_message(user.tgid, f"Выбрано {selector.callback_print_function(selectId)}")
+            await bot.send_message(user.tgid, f"Выбрано _{selector.callback_print_function(selectId)}_"
+                                              f"Для подтверждения нажмите *«Применить»*",parse_mode=ParseMode.MARKDOWN)
 
             if not selector.apply:
                 applySelector(callback_query)

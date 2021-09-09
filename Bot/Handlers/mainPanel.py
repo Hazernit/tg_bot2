@@ -1,3 +1,5 @@
+from aiogram.types import ParseMode
+
 from Bot.telegram import dp, bot
 from Bot.database import create_new_session
 from Bot import get_customer_panel, get_executor_panel
@@ -24,11 +26,12 @@ async def change_profile(message: types.Message):
             await bot.send_message(user.tgid, "Вы теперь в профиле Заказчика", reply_markup=reply_markup) 
         elif user.type == "customer":
             if not user.executor:
-                await bot.send_message(user.tgid, "Вы не зарегестрированы как Исполнитель. Зайдите в 'Мой профиль' для регистрации.")
+                await bot.send_message(user.tgid, "Вы не зарегестрированы как Исполнитель. Зайдите в *«Мой профиль»* для регистрации.",parse_mode=ParseMode.MARKDOWN)
                 return
                 
             if user.executor.wait_confirm:
-                await bot.send_message(user.tgid, "У Вас не подтвержденный аккаунт")
+                await bot.send_message(user.tgid, "Ожидайте. Ваш аккаунт на рассмотрении\n"
+                                                  "Если есть вопросы свяжитесь с администраторм выбрав в меню *«Поддержка»*",parse_mode=ParseMode.MARKDOWN)
                 return
 
             user.type = "executor"
@@ -36,6 +39,6 @@ async def change_profile(message: types.Message):
             reply_markup = get_executor_panel()
             await bot.send_message(user.tgid, "Вы теперь в профиле Исполнителя", reply_markup=reply_markup) 
         else: 
-            await bot.send_message(user.tgid, "Вы не вошли не в один из аккаунтов. Для входа впишите /start") 
+            await bot.send_message(user.tgid, "Вы не вошли не в один из аккаунтов. Для входа впишите, либо нажмите /start")
 
 

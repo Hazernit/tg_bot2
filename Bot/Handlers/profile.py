@@ -93,7 +93,7 @@ async def change_tags(user_tgid, specializations):
 
         user.executor.wait_confirm = True
 
-        await bot.send_message(user.tgid, "Теги изменены. Ваш аккаунт ожидает подтверждения")
+        await bot.send_message(user.tgid, "Ваши направления(теги) изменены. Ваш аккаунт ожидает подтверждения")
 
 
 

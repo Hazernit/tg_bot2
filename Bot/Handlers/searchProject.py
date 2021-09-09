@@ -1,6 +1,6 @@
 from Bot.telegram import dp, bot
 from Bot.database import create_new_session
-from Bot import get_project_panel, send_order_message
+from Bot import get_project_panel, send_order_message, get_support_button
 from Bot.Entities import *
 from Bot import SearchOrderState
 from aiogram import types
@@ -14,7 +14,8 @@ async def search_project(message: types.Message):
         user = session.query(User).filter_by(tgid=message.from_user.id).first()
 
         if not user or not user.executor or user.type != "executor":
-            await bot.send_message(message.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
+            await bot.send_message(message.from_user.id, "Вы не зарегестрированы. \nПропишите /start"
+                                                         "Не получилось зарегестрироваться, можете обратиться в службу поддержки", reply_markup=get_support_button())
             return
 
         if user.executor and user.executor.wait_confirm:

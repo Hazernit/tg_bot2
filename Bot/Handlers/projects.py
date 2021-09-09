@@ -1,3 +1,5 @@
+from aiogram.types import ParseMode
+
 from Bot.telegram import dp, bot
 from Bot.database import create_new_session
 from Bot import get_project_panel, send_order_message
@@ -6,7 +8,7 @@ from aiogram import types
 from constants import STATES
 
 
-@dp.message_handler(lambda message: message.text == "Проекты")
+@dp.message_handler(lambda message: message.text == "Активные заказы")
 async def projects(message: types.Message):
     with create_new_session() as session:
         user = session.query(User).filter_by(tgid=message.from_user.id).first()
@@ -20,13 +22,19 @@ async def projects(message: types.Message):
         elif user.type == "customer":
             orders = user.customer.orders
         else:
-            await bot.send_message(user.tgid, "Вы не вошли не в один из аккаунтов")
+            await bot.send_message(user.tgid, "Вы не вошли не в один из аккаунтов\n"
+                                              "*Нажмите /start для регестрации*", parse_mode=ParseMode.MARKDOWN)
             return
 
         orders = list(filter(lambda x: x.state != STATES["BLOCKED"] and x.state != STATES["CANCELED"] and x.state != STATES["COMPLETED"], orders))
 
-        if len(orders) == 0:
-            await bot.send_message(user.tgid, "Активных проектов на данный момент нету")
+        if len(orders) == 0 and user.type == "executor":
+            await bot.send_message(user.tgid, "Активных заказов на данный момент нет.\n", parse_mode=ParseMode.MARKDOWN)
+            return
+        elif len(orders) == 0 and user.type == "customer":
+            await bot.send_message(user.tgid, "Активных заказов на данный момент нет.\n"
+                                              "Для создания заказа, выбирите в меню *«Создать заказ»*",
+                                   parse_mode=ParseMode.MARKDOWN)
             return
 
         for order in orders:

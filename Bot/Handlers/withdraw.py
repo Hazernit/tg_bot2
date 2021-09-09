@@ -1,4 +1,4 @@
-from aiogram.types import reply_keyboard
+from aiogram.types import reply_keyboard, ParseMode
 from Bot.telegram import dp, bot
 from Bot.database import create_new_session
 from Bot import get_support_button, get_cancel_payment_button
@@ -27,7 +27,8 @@ async def enterRequisites(message: types.Message, state: FSMContext):
 
 @dp.message_handler(lambda message: not message.text.isdigit(), state=WithdrawState.Sum)
 async def invalid(message: types.Message, state: FSMContext):
-    await message.reply("Вы должны ввести число без плавающей запятой", reply_markup=get_cancel_payment_button(True))
+    await message.reply("Вы должны ввести число без плавающей запятой и доп. символов"
+                        "*Пример: 300*", reply_markup=get_cancel_payment_button(True), parse_mode=ParseMode.MARKDOWN)
 
 
 @dp.message_handler(lambda message: message.text.isdigit(), state=WithdrawState.Sum)
@@ -61,7 +62,7 @@ async def enter_pay(message: types.Message, state: FSMContext):
                 await state.finish()
                 return
 
-            await bot.send_message(user.tgid, "У Вас нету столько денег, введите корректное число", reply_markup=get_cancel_payment_button(True))
+            await bot.send_message(user.tgid, "У Вас нет столько денег, введите корректное число", reply_markup=get_cancel_payment_button(True))
 
             
 

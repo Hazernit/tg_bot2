@@ -83,7 +83,7 @@ async def take_executor(message: types.Message):
 
                 await bot.send_message(user.tgid, "Вы выбрали исполнителя", reply_markup=get_dialog_panel(False))
                 await bot.send_message(user.tgid, f"Вам необходимо оплатить заказ. \nСумма к оплате: {calculate_commission(order.budget)} \nДеньги поступят на сервис, при выполнении заказа и вашего подтверждении деньги будут переведены исполнителю\n"
-                                                    "Либо же Вы можете оплатить с внутреннего счёта бота", reply_markup=get_internal_payment_button(order.id))
+                                                    "Либо же Вы можете оплатить заказ со внутреннего счёта бота", reply_markup=get_internal_payment_button(order.id))
                     
                 invoice = create_invoice(order.customer.tgid, calculate_commission(order.budget), order.title)
                 payUrl = invoice["payUrl"]

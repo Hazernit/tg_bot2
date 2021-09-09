@@ -1,3 +1,5 @@
+from aiogram.types import ParseMode
+
 from Bot.commission import calculate_commission
 from Bot.telegram import dp, bot
 from Bot.database import create_new_session
@@ -24,7 +26,7 @@ async def payment(callback_query: types.CallbackQuery):
             if status == "PAID":
                 order.state = STATES["WORKED"]
                 session.commit()
-                await bot.send_message(order.executor.tgid, f"Уведомление:\n{order.title}\n\nЗаказчик оплатил проект, вы можете начать работать")
+                await bot.send_message(order.executor.tgid, f"Уведомление:\n{order.title}\n\nЗаказчик оплатил заказ, вы можете начать работать")
                 await bot.send_message(order.customer.tgid, "Оплата прошла успешно, исполнитель начнёт работать")
             elif status == "WAITING":
                 await bot.send_message(order.customer.tgid, f"Счет не был оплачен! Оплатите: {calculate_commission(order.budget)} Нажмите кнопку 'Оплатить'", reply_markup=get_payment_markup(info["payUrl"], order.id))
@@ -56,6 +58,7 @@ async def payment_internal(callback_query: types.CallbackQuery):
             user.wallet.balance = user.wallet.balance - calculate_commission(order.budget)
             session.commit()
 
-            await bot.send_message(order.executor.tgid, f"Уведомление:\n{order.title}\n\nЗаказчик оплатил проект, вы можете начать работать")
-            await bot.send_message(order.customer.tgid, f"Оплата прошла успешно, исполнитель начнёт работать. Остаток: {user.wallet.balance}")
+            await bot.send_message(order.executor.tgid, f"Уведомление:\n{order.title}\n\nЗаказчик оплатил заказ, вы можете начать работать")
+            await bot.send_message(order.customer.tgid, f"Оплата прошла успешно, исполнитель начнёт работать. Остаток: {user.wallet.balance}\n"
+                                                        f"Для отслеживания заказов перейдите в *«Активные проекты»*", parse_mode=ParseMode.MARKDOWN)
 

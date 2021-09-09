@@ -50,7 +50,7 @@ async def withdraws(message: types.Message):
         withdraws = session.query(Withdraw).filter_by(closed=False).all()
 
         if len(withdraws) == 0:
-            await bot.send_message(user.tgid, "Новых выводов нету")
+            await bot.send_message(user.tgid, "Новых выводов нет")
 
         for withdraw in withdraws:
             tguser = await bot.get_chat(withdraw.user.tgid)

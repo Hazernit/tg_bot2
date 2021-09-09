@@ -25,7 +25,7 @@ def get_executor_panel():
         KeyboardButton("Сменить профиль")
     )
 
-    markup.row(KeyboardButton("Проекты"))
+    markup.row(KeyboardButton("Активные заказы"))
 
     markup.row(KeyboardButton('Поддержка'))
 
@@ -35,12 +35,12 @@ def get_customer_panel():
     markup = ReplyKeyboardMarkup(resize_keyboard=True)
 
     markup.row(
-        KeyboardButton("Создать проект"), 
+        KeyboardButton("Создать заказ"),
         KeyboardButton("Мой профиль"), 
-        KeyboardButton("Сменить профиль")
+        KeyboardButton("Активные заказы")
     )
 
-    markup.row(KeyboardButton("Проекты"))
+    markup.row(KeyboardButton("Сменить профиль"))
 
     markup.row(KeyboardButton('Поддержка'))
 

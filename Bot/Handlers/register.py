@@ -1,4 +1,4 @@
-from aiogram.types import reply_keyboard
+from aiogram.types import reply_keyboard, ParseMode
 from aiogram.types.bot_command import BotCommand
 from sqlalchemy.sql.functions import session_user
 from Bot.telegram import dp, bot
@@ -53,7 +53,14 @@ def get_main_markup(tgid):
 
 @dp.message_handler(commands=['info'])
 async def info(message: types.Message):
-    await bot.send_message(message.from_user.id, "Инфо")
+    await bot.send_message(message.from_user.id, "*Инфо:*\n"
+                                                 "\n"
+                                                 "_Мой профиль - В данном меню Вы можете вывести деньги, посмотреть оставленные Вам отзывы во вкладке «Отзывы» и стать исполнителем во вкладке «Зарегестрироваться как исполнитель»_\n"
+                                                 "\n"
+                                                 "_Проекты - Ваши активные проекты_\n"
+                                                 "\n"
+                                                 "_Сменить профиль - Переключение ролей,\n для подтверждения роли необходима выбрать «Мой профиль» -> «Зарегестрироваться как исполнитель»_\n"
+                                                 "\n", parse_mode=ParseMode.MARKDOWN)
 
 @dp.message_handler(commands=['start', 'help'])
 async def send_welcome(message: types.Message):
@@ -76,9 +83,14 @@ async def send_welcome(message: types.Message):
                             f'что преподаватель не сможет обвинить вас в списывании из интернета.\n'
                             f'Так же вы сможете самостоятельно выбирать себе помощника и договариваться с ним о стоимости работы.\n'
                             f'Или же стать помощником для кого-либо.\n'
-                            f'Учитесь и зарабатывайте вместе с нами!', reply_markup=reply_markup)
+                            f'Учитесь и зарабатывайте вместе с нами!\n'
+                            f'\n'
+                            f'Для дополнительной информации нажмите */info*\n'
+                            f'\n'
+                            f'Для создания заказа Вам необходимо выбрать профиль: *«Заказчика»*,'
+                            f' в открывшейся понельки выбрать: *«Создать заказ»*, затем заполнить '
+                            f'информацию о заказе следуя инструкции в боте', reply_markup=reply_markup, parse_mode=ParseMode.MARKDOWN)
 
-            await bot.send_message(message.from_user.id, "Инфо")
 
             await bot.set_my_commands([
                 BotCommand('/info', 'Информация'), 
@@ -88,10 +100,18 @@ async def send_welcome(message: types.Message):
             reply_markup = get_main_markup(message.from_user.id)
 
             await message.answer(f'Доброго времени суток, {message.from_user.full_name}!\n'
-                                f'Вы уже зарегестрированы на нашем сервисе\n'
-                                f'Можете выложить свой заказ или попробывать стать исполнителем.\n', reply_markup=reply_markup)
+                                 f'\n'
+                                 f'*Краткая информаци по каждому пункту:*\n'
+                                 f'\n'
+                                 f'_Мой профиль - вывод денег, отзывы, зарегестрироваться как исполнитель_\n'
+                                 f'\n'
+                                 f'_Проекты - Ваши активные проекты_\n'
+                                 f'\n'
+                                 f'_Сменить профиль - переключение ролей,для подтверждения роли необходима выбрать «Мой профиль» ->«Зарегестрироваться как исполнитель»_\n'
+                                 f'\n'
+                                 f'_Для дополнительной информации, нажмите /info_\n', reply_markup=reply_markup, parse_mode=ParseMode.MARKDOWN)
+            await message.answer(f'Также при возникновении дополнительных вопросов Вы, {message.from_user.full_name}, можете обратиться в службу поддержки!\n', reply_markup=get_support_button())
 
-            await bot.send_message(message.from_user.id, "Инфо")
 
             await bot.set_my_commands([
                 BotCommand('/info', 'Информация'), 
@@ -106,7 +126,8 @@ async def executor_handler(callback_query: types.CallbackQuery):
         await bot.answer_callback_query(callback_query.id)
 
         if not user:
-            await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
+            await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. \nПропишите /start\n"
+                                                                "Возникли вопросы с регестрацие, Вы можете обратиться в службу поддержки", reply_markup=get_support_button())
             return
 
         if user.executor:
@@ -123,11 +144,13 @@ async def customer_handler(callback_query: types.CallbackQuery):
         await bot.answer_callback_query(callback_query.id)
 
         if not user:
-            await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. \nПропишите /start")
+            await bot.send_message(callback_query.from_user.id, "Вы не зарегестрированы. \nПропишите /start\n"
+                                                                "Возникли вопросы с регестрацие, Вы можете обратиться в службу поддержки", reply_markup=get_support_button())
             return
 
         if user.customer:
-            await bot.send_message(user.tgid, "Вы уже зарегестрированы как Заказчик")
+            await bot.send_message(user.tgid, "Вы уже зарегестрированы как *Заказчик*\n"
+                                              "Возникли вопросы, обратитесь в службу поддержки", reply_markup=get_support_button(), parse_mode=ParseMode.MARKDOWN)
             return
 
         customerStats = CustomerStatistic(rating = 10, numСompletedOrders=0)
@@ -149,10 +172,12 @@ async def registerExecutor(user_tgid, specializations, **kwargs):
         user = session.query(User).filter_by(tgid=user_tgid).first()
             
         if not user:
-            await bot.send_message(user.tgid, "Вы не зарегестрированы. \nПропишите /start")
+            await bot.send_message(user.tgid, "Вы не зарегестрированы. \nПропишите /start\n"
+                                              "Возникли вопросы, обратитесь в службу поддержки", reply_markup=get_support_button())
 
         if user.executor:
-            await bot.send_message(user.tgid, "Вы уже зарегестрированы как Исполнитель")
+            await bot.send_message(user.tgid, "Вы уже зарегестрированы как *Исполнитель*\n"
+                                              "Если возникнут вопросы, обратитесь в службу поддержки", reply_markup=get_support_button(), parse_mode=ParseMode.MARKDOWN)
             return
 
         executorStats = ExecutorStatistic(rating = 10, numСompletedOrders=0)
@@ -171,7 +196,8 @@ async def registerExecutor(user_tgid, specializations, **kwargs):
         chatInfo = await bot.get_chat(user.tgid)
         logger.info(f"The user sent an application to register an executor profile: [{user.tgid}] {chatInfo.mention}")
 
-        await bot.send_message(user.tgid, "Вы были поставлены в очередь на регистрацию")
+        await bot.send_message(user.tgid, "Вы были поставлены в очередь на регистрацию\n"
+                                          "Если возникнут вопросы, обратитесь в службу поддержки", reply_markup=get_support_button())
 
 @dp.message_handler(lambda message: message.text == "Поддержка")
 async def change_profile(message: types.Message):

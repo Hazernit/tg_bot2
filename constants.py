@@ -32,14 +32,14 @@ CRITERIA = [
     "🐱Котик🐱"
 ]
 
-if not os.path.exists('logs'):
-    os.mkdir("logs")
-if not os.path.exists('logs/standart'):
-    os.mkdir('logs/standart')
-if not os.path.exists('logs/chat'):
-    os.mkdir('logs/chat')
-if not os.path.exists('logs/json'):
-    os.mkdir('logs/json')
+if not os.path.exists('./logs'):
+    os.mkdir("./logs")
+if not os.path.exists('./logs/standart'):
+    os.mkdir('./logs/standart')
+if not os.path.exists('./logs/chat'):
+    os.mkdir('./logs/chat')
+if not os.path.exists('./logs/json'):
+    os.mkdir('./logs/json')
 
 LOGGING_CONFIG = { 
     'version': 1,

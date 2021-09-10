@@ -21,9 +21,9 @@ services:
       DATABASE_DB: maindb
     container_name: Server 
     restart: always
+    volumes: 
+      - ./logs:/root/logs
     links: 
       - sql:db
     depends_on: 
       - sql
-
-       

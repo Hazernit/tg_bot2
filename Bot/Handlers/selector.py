@@ -108,7 +108,7 @@ async def select(callback_query: types.CallbackQuery):
             await bot.send_message(user.tgid, f"Добавлено {selector.callback_print_function(selectId)}")
         else:
             selector.storage = selectId
-            await bot.send_message(user.tgid, f"Выбрано _{selector.callback_print_function(selectId)}_"
+            await bot.send_message(user.tgid, f"Выбрано _{selector.callback_print_function(selectId)}_\n"
                                               f"Для подтверждения нажмите *«Применить»*",parse_mode=ParseMode.MARKDOWN)
 
             if not selector.apply:

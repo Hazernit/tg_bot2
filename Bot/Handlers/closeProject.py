@@ -132,16 +132,16 @@ async def closeProject(callback_query: types.CallbackQuery, state: FSMContext):
 
             session.commit()
     
-    await bot.send_photo(
-        callback_query.from_user.id, 
-        photo=types.InputFile("resource/cp1.jpg"), 
-        caption="Какой ты котик😋. Уффф!\n"
-                "Спасибо за использование нашего сервиса🥰\n"
-                "Обращайся снова😉"
-    )
-    if type == "executor":
-        await bot.send_message(order.executor.tgid, "Заказчик оставил Вам отзыв!😋")
-    elif type == "customer":
-        await bot.send_message(order.customer.tgid, "Исполнитель оставил Вам отзыв!😋")
+        await bot.send_photo(
+            callback_query.from_user.id, 
+            photo=types.InputFile("resource/cp1.jpg"), 
+            caption="Какой ты котик😋. Уффф!\n"
+                    "Спасибо за использование нашего сервиса🥰\n"
+                    "Обращайся снова😉"
+        )
+        if type == "executor":
+            await bot.send_message(order.executor.tgid, "Заказчик оставил Вам отзыв!😋")
+        elif type == "customer":
+            await bot.send_message(order.customer.tgid, "Исполнитель оставил Вам отзыв!😋")
 
     await state.finish()

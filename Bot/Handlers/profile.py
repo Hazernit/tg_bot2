@@ -69,7 +69,7 @@ async def my_profile(message: types.Message):
 
 @dp.callback_query_handler(lambda c: c.data == "startChangeTags")
 async def start_change_tags(callback_query: types.CallbackQuery):
-    selector = Selector(callback_query.id, ROLES, change_tags, lambda x: ROLES[x], support=True, selector_message="Выберите направление: ")
+    selector = Selector(callback_query.from_user.id, ROLES, change_tags, lambda x: ROLES[x], support=True, selector_message="Выберите направление: ")
     await selector.start_selector()
 
 async def change_tags(user_tgid, specializations):
@@ -80,18 +80,18 @@ async def change_tags(user_tgid, specializations):
             await bot.send_message(user.tgid, "Вы не зарегестрированы. \nПропишите /start")
 
         data = user.executor.specializations
-        with create_new_session() as session:
-            for i in data:
-                session.delete(i)
 
-            for specialtyId in specializations:
-                specialization = Specialization()
-                specialization.executor = user.executor
-                specialization.specializationId = specialtyId
+        for i in data:
+            session.delete(i)
 
-            session.commit()
+        for specialtyId in specializations:
+            specialization = Specialization()
+            specialization.executor = user.executor
+            specialization.specializationId = specialtyId
 
         user.executor.wait_confirm = True
+
+        session.commit()
 
         await bot.send_message(user.tgid, "Ваши направления(теги) изменены. Ваш аккаунт ожидает подтверждения")
 
